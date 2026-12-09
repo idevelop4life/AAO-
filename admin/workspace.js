@@ -989,6 +989,7 @@ function dockEl(){
 function drawDock(){
   if (!uid() || !canWS("ws_chat")) { removeDock(); return; }
   const d = dockEl(); d.hidden = current === "ws_chat";          /* the full Chat page is already open */
+  placeDock();
   const n = unreadChannels(), b = $("cd-badge"); b.hidden = !n; b.textContent = n > 9 ? "9+" : n;
   const list = $("cd-list");
   if (list && dockOpen) list.innerHTML = CHANNELS.filter(inChat).map(c => { const unread = c.lastAt && c.lastFrom !== uid() && (!c.reads || !c.reads[uid()] || toDate(c.reads[uid()]) < toDate(c.lastAt));
@@ -999,6 +1000,15 @@ function drawDock(){
   MINI.forEach(w => miniShell(w));
   [...document.querySelectorAll(".cd-win")].forEach(el => { if (!MINI.find(w => w.id === el.dataset.win)) { closeMiniSub(el.dataset.win); el.remove(); } });
 }
+/* Sit above the Save & Publish bar on website pages so it never covers the button */
+function placeDock(){
+  const d = $("chat-dock"); if (!d) return;
+  const sb = document.getElementById("savebar");
+  const sbH = sb && !sb.hidden && sb.offsetParent && sb.getBoundingClientRect().top < window.innerHeight ? sb.getBoundingClientRect().height : 0;
+  d.style.bottom = (sbH ? sbH + 14 : (window.innerWidth < 700 ? 10 : 18)) + "px";
+}
+(() => { const sb = document.getElementById("savebar"); if (sb) new MutationObserver(() => setTimeout(placeDock, 0)).observe(sb, {attributes: true, childList: true, subtree: true});
+  window.addEventListener("resize", placeDock); document.addEventListener("click", () => setTimeout(placeDock, 50)); })();
 function removeDock(){ Object.keys(miniSubs).forEach(closeMiniSub); const d = $("chat-dock"); if (d) d.remove(); }
 function closeMiniSub(id){ if (miniSubs[id]) { miniSubs[id](); delete miniSubs[id]; } }
 function openMini(id){
