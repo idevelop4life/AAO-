@@ -401,8 +401,10 @@ function drawTasks(open){
       </select>
       <span class="hint" id="ws-note"></span>
     </div>
+    ${(() => { if (!boardCol || !STATUSES.some(x => x[0] === boardCol)) boardCol = ["todo", "doing", "review", "idea", "scheduled", "done"].find(k => list.some(t => (t.status || "todo") === k)) || "todo";
+      return `<div class="col-pick" role="tablist" aria-label="Task columns">${STATUSES.map(([k, l]) => `<button type="button" data-col-pick="${k}" aria-pressed="${k === boardCol}">${l} <span class="hint">${list.filter(t => (t.status || "todo") === k).length}</span></button>`).join("")}</div>`; })()}
     <div class="board">${STATUSES.map(([k, l]) => { const col = list.filter(t => (t.status || "todo") === k);
-      return `<section class="col" data-col="${k}"><h3>${l} <span class="hint">${col.length}</span></h3>
+      return `<section class="col${k === boardCol ? " on" : ""}" data-col="${k}"><h3>${l} <span class="hint">${col.length}</span></h3>
         ${col.map(t => `<button class="card" type="button" draggable="${canMove(t)}" data-task="${esc(t.id)}">
           <span class="card-top"><span class="tchip">${esc(t.type || "Task")}</span><span class="prio p-${esc(t.priority || "med")}" title="${esc((PRIORITIES.find(p => p[0] === t.priority) || PRIORITIES[1])[1])} priority"></span></span>
           <span class="card-title">${esc(t.title)}</span>
@@ -708,7 +710,7 @@ function icsFile(ev){
   const txt = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//AAO Workspace//EN", "BEGIN:VEVENT", `UID:${ev.id}@aao`, st, en, `SUMMARY:${(ev.title || "").replace(/[,;]/g, "\\$&")}`, `DESCRIPTION:${(ev.desc || "").replace(/\n/g, "\\n").replace(/[,;]/g, "\\$&")}`, "BEGIN:VALARM", "TRIGGER:-PT30M", "ACTION:DISPLAY", "DESCRIPTION:Reminder", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].filter(Boolean).join("\r\n");
   return URL.createObjectURL(new Blob([txt], {type: "text/calendar"}));
 }
-let calShow = "all";
+let calShow = "all", boardCol = "";
 function drawCalendar(open){
   const y = calMonth.getFullYear(), m = calMonth.getMonth(), first = new Date(y, m, 1), startDay = first.getDay(), days = new Date(y, m + 1, 0).getDate(), todayS = dayStr(new Date());
   const cells = []; for (let i = 0; i < startDay; i++) cells.push(null); for (let d = 1; d <= days; d++) cells.push(new Date(y, m, d)); while (cells.length % 7) cells.push(null);
@@ -908,6 +910,7 @@ function drawTeam(){
 content.addEventListener("click", e => {
   const g = s => e.target.closest(s);
   let b;
+  if ((b = g("[data-col-pick]"))) { boardCol = b.dataset.colPick; content.querySelectorAll("[data-col-pick]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); content.querySelectorAll(".board .col").forEach(c => c.classList.toggle("on", c.dataset.col === boardCol)); return; }
   if ((b = g("[data-new-task]"))) { modal(`<h3 class="group-title" style="margin-top:0">New task</h3>` + taskForm()); return; }
   if ((b = g("[data-task-for]"))) { modal(`<h3 class="group-title" style="margin-top:0">New task</h3>` + taskForm({assignee: b.dataset.taskFor})); return; }
   if ((b = g("[data-task]"))) { openTask(b.dataset.task); return; }
