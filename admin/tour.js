@@ -32,6 +32,7 @@
     {tab: "ws_team", el: "#content", title: "Team", text: "Everyone on the team, whether they're online, and their local time. Message them or give them a task from here.", need: () => has("ws_team")},
     {tab: () => firstSiteTab(), el: "#content", title: "Editing the website", text: "Website sections change the public site. Make your edits, then click Publish at the bottom. The live site updates within seconds.", need: () => !!firstSiteTab()},
     {tab: "users", el: "#content", title: "Users & access", text: "As a super admin you approve new people, set their role and category, and tick exactly what each person can use.", need: isSuper},
+    {tab: "versions", el: "#content", title: "Website history", text: "Every Publish is saved here. If something goes wrong on the website, click Restore on the last good version.", need: isSuper},
     {tab: "account", el: ".me-security", title: "Your profile & security", text: "Add your photo and display name above. Here you can change your password, or ask to change your email."},
     {tab: "account", el: "#tour-btn", title: "You're all set! 🎉", text: "Take this tour again anytime with the ? button. If you get stuck, message a super admin in chat."},
   ];

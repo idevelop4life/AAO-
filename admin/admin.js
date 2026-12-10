@@ -188,7 +188,7 @@ function markDirty(){ dirty = true; setStatus("Unsaved changes. Click Save & pub
 const confirmLeave = () => confirm("You have unsaved changes. Leave without saving?");
 
 const fText = (label, path, o = {}) => {
-  const v = get(path) ?? "";
+  const v = get(path) ?? o.def ?? "";
   return o.area
     ? `<label class="f"><span>${label}</span><textarea class="${o.tall?"tall":""}" data-path="${P(path)}" placeholder="${esc(o.ph||"")}">${esc(v)}</textarea></label>`
     : `<label class="f"><span>${label}</span><input type="${o.type||"text"}" data-path="${P(path)}" value="${esc(v)}" placeholder="${esc(o.ph||"")}"></label>`;
@@ -275,6 +275,10 @@ const CONTENT_TABS = {
     <p class="hint">Wrap a word in *asterisks* to make it gold, like Angela Agunwami *Onwuka*. Works in project names too.</p>
     ${fText("Small line above your name", ["profile","kicker"])}
     ${fText("Tagline", ["profile","tagline"], {area:true})}
+    <fieldset class="perm-box"><legend>Buttons under your tagline</legend>
+      <div class="grid2">${fText("Main button text", ["profile","cta1Text"], {def: "Work with me"})}${fText("Main button link", ["profile","cta1Link"], {def: (((S.building || {}).items || []).find(v => v.featured && v.link) || {}).link || "#building"})}
+      ${fText("Second button text", ["profile","cta2Text"], {def: "Get the weekly quote"})}${fText("Second button link", ["profile","cta2Link"], {def: "#subscribe"})}</div>
+      <p class="hint" style="margin:0">Links can be a website (https://…) or a section of your page: #subscribe, #building, #about, #thoughts. Clear a button's text to hide it.</p></fieldset>
     ${fImage("Main photo", ["profile","photo"])}
     ${fVideo("Main video (optional, plays silently in your photo frame; the photo shows while it loads)", ["profile","video"])}
     ${fText("Photo description (for screen readers)", ["profile","photoAlt"])}`],
@@ -300,6 +304,7 @@ const CONTENT_TABS = {
       ${fText("Description", ["building","items",i,"description"], {area:true})}
       ${fText("Link (optional)", ["building","items",i,"link"], {type:"url"})}
       ${fCheck("Feature this one (full-width card)", ["building","items",i,"featured"])}
+      <p class="hint" style="margin:0">Projects without a link show in a short “Also in the works” list instead of a full card. Add a link to give one its own card.</p>
       ${get(["building","items",i,"featured"]) ? fText("Button text (optional)", ["building","items",i,"ctaText"], {ph:"Start a project"}) : ""}`,
       {name:"",status:"",description:"",link:"",ctaText:"",featured:false}, "Add project")}`],
   interests: ["Interests", () => `
@@ -337,6 +342,8 @@ const CONTENT_TABS = {
     const catOpts = i => { const cur = get(["journal","posts",i,"category"]) || ""; const list = cur && !cats.includes(cur) ? [...cats, cur] : cats; return [["", "No category"], ...list.map(c => [c, c])]; };
     return `
     ${fText("Heading", ["journal","heading"])}
+    ${fCheck("Also show posts marked “Coming soon”", ["journal","showSoon"])}
+    <p class="hint" style="margin-top:-8px">Off by default: the Journal section and its menu link only appear once you have a published post, so the page never looks unfinished.</p>
     <h3 class="group-title">Categories</h3>
     <p class="hint">Add, rename or remove the categories you can pick for each post.</p>
     ${list(["journal","categories"], c => String(c || "New category"), i => fText("Category name", ["journal","categories",i], {ph:"e.g. Faith, Travel, Career"}), "", "Add category")}
@@ -355,19 +362,21 @@ const CONTENT_TABS = {
     ${fText("Text", ["subscribe","text"], {area:true})}
     ${fText("Daily option note", ["subscribe","dailyNote"])}
     ${fText("Weekly option note", ["subscribe","weeklyNote"])}
+    ${fText("Launch note (shows under the text)", ["subscribe","launchNote"], {def: "Launching soon. Sign up now and you'll get the very first one."})}
+    <p class="hint" style="margin-top:-8px">Clear this once your quote emails are going out.</p>
     ${fText("Outside newsletter signup URL (optional)", ["subscribe","url"], {type:"url"})}
     <p class="hint">Leave the URL empty to collect subscribers here, under Subscribers. Fill it only if you move to a service like Beehiiv or Kit.</p>`],
   sections: ["Show / hide", () => `<p class="hint">Turn whole sections of the website on or off.</p>
     ${[["about","About"],["building","Building"],["interests","Interests"],["gallery","Gallery"],["thoughts","Thoughts"],["quote","Quote"],["journal","Journal"],["subscribe","Subscribe"]].map(([k,l]) => fCheck(l, ["sections",k])).join("")}`]
 };
 const OTHER_TABS = {
-  replies: "Replies", subscribers: "Subscribers", users: "Users & access", account: "My overview"
+  replies: "Replies", subscribers: "Subscribers", users: "Users & access", versions: "Website history", account: "My overview"
 };
 
 function drawNav(){
   const c = Object.entries(CONTENT_TABS).filter(([k]) => can(k)).map(([k,[l]]) => btn(k,l)).join("");
   const a = (can("replies") ? btn("replies", "Replies") : "") + (can("subscribers") ? btn("subscribers", "Subscribers") : "");
-  const s = role === "super_admin" ? btn("users", `Users &amp; access <span id="pending-badge"></span>`) : "";
+  const s = role === "super_admin" ? btn("users", `Users &amp; access <span id="pending-badge"></span>`) + btn("versions", "Website history") : "";
   const w = window.WS ? Object.entries(WS.tabs).filter(([k]) => can(k)).map(([k, l]) => btn(k, `${l} <span class="nav-badge" data-badge="${k}"></span>`)).join("") : "";
   $("tabs").innerHTML = btn("account", "My overview") + group("Workspace", w) + group("Website", c) + group("Audience", a) + group("Access", s);
   if (window.WS) WS.badges();
@@ -392,8 +401,8 @@ function setHash(t, item){ try { history.replaceState(null, "", "#/" + t + (item
 window.__setHash = item => setHash(tab, item);
 function draw(){
   if (window.WS) WS.leave();
-  if (tab !== "account" && tab !== "users" && !can(tab)) tab = "account";
-  if (tab === "users" && role !== "super_admin") tab = "account";
+  if (tab !== "account" && tab !== "users" && tab !== "versions" && !can(tab)) tab = "account";
+  if ((tab === "users" || tab === "versions") && role !== "super_admin") tab = "account";
   setHash(tab, window.__WS_OPEN && (window.__WS_OPEN.id || window.__WS_OPEN.channel || window.__WS_OPEN.event));
   if (window.WS && WS.tabs[tab]) { $("savebar").hidden = true; $("tab-title").textContent = WS.tabs[tab]; WS.draw(tab); return; }
   if (tab === "users" && role !== "super_admin") tab = "account";
@@ -402,7 +411,7 @@ function draw(){
   $("tab-title").textContent = isContent ? CONTENT_TABS[tab][0] : OTHER_TABS[tab];
   if (isContent) { $("content").innerHTML = CONTENT_TABS[tab][1](); hydrateVideos(); return; }
   $("content").innerHTML = `<p class="hint">Loading…</p>`;
-  ({replies: drawReplies, subscribers: drawSubscribers, users: drawUsers, account: drawAccount})[tab]();
+  ({replies: drawReplies, subscribers: drawSubscribers, users: drawUsers, versions: drawVersions, account: drawAccount})[tab]();
 }
 
 /* ---------------- content editing ---------------- */
@@ -577,8 +586,10 @@ $("save").addEventListener("click", async () => {
     if (!changed.length) { dirty = false; setStatus("Nothing new to publish."); return; }
     const upd = {updatedAt: TS(), updatedBy: me.uid};
     for (const k of changed) upd["data." + k] = JSON.parse(JSON.stringify(S[k] ?? null));
+    const before = JSON.parse(JSON.stringify(SAVED));
     await db.doc("site/content").update(upd);
     for (const k of changed) SAVED[k] = structuredClone(S[k]);
+    recordVersion(changed, before);
     dirty = false; setStatus(`Published ${fmtWhen(new Date())}. The website shows it now.`, "okc");
   } catch (err) {
     setStatus(err && err.code === "permission-denied" ? "You don't have permission to publish. Ask a super admin." : "Couldn't publish. Check your connection and try again.", "err");
@@ -586,6 +597,55 @@ $("save").addEventListener("click", async () => {
 });
 $("discard").addEventListener("click", () => { if (!dirty) return; S = structuredClone(SAVED); dirty = false; draw(); setStatus("Changes discarded."); });
 window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+/* ---------------- website history (versions) ----------------
+   Every Publish keeps a full copy of the website content in "site_versions", so a super admin can
+   see who changed what and put any earlier version back. The newest 60 are kept. */
+const SECTION_NAME = k => (CONTENT_TABS[k] && CONTENT_TABS[k][0]) || k;
+async function recordVersion(changed, before, note){
+  try {
+    const col = db.collection("site_versions");
+    const any = await col.orderBy("at", "desc").limit(1).get();
+    if (!any.size && before) await col.add({data: before, at: TS(), by: me.uid, byName: myName || me.email, changed: [], note: "Before website history started"});
+    const snap = await db.doc("site/content").get();
+    await col.add({data: snap.data().data, at: TS(), by: me.uid, byName: myName || me.email, changed: changed || [], note: note || ""});
+    if (role === "super_admin") {
+      const old = (await col.orderBy("at", "desc").get()).docs.slice(60);
+      await Promise.all(old.map(d => d.ref ? d.ref.delete() : col.doc(d.id).delete()));
+    }
+  } catch { /* history is a safety net; publishing already succeeded */ }
+}
+let VERSIONS = [];
+async function drawVersions(){
+  try { VERSIONS = (await db.collection("site_versions").orderBy("at", "desc").limit(60).get()).docs.map(d => ({id: d.id, ...d.data()})); }
+  catch { if (tab === "versions") content.innerHTML = `<p class="hint err">Website history couldn't be loaded. Make sure the latest database rules are published.</p>`; return; }
+  if (tab !== "versions") return;
+  content.innerHTML = `<div class="notice"><strong>Every Publish is saved here.</strong> <span class="hint" style="display:block;margin-top:4px">If something goes wrong on the website, find the last good version and click <b>Restore</b>. Restoring is saved as a new version too, so you can always undo it.</span></div>
+    <p class="hint" id="ver-msg" role="status" aria-live="polite"></p>
+    ${VERSIONS.length ? `<div class="versions">${VERSIONS.map((v, i) => `<div class="ver${i === 0 ? " cur" : ""}">
+      <div class="ver-main"><strong>${esc(fmtWhen(v.at))}</strong>${i === 0 ? ` <span class="chip">Live now</span>` : ""}
+        <span class="hint">${esc(v.byName || "")}${v.note ? " · " + esc(v.note) : ""}</span>
+        ${(v.changed || []).length ? `<span class="ver-ch">Changed: ${v.changed.map(k => esc(SECTION_NAME(k))).join(", ")}</span>` : ""}</div>
+      ${i === 0 ? "" : `<button class="btn ghost sm" type="button" data-restore="${esc(v.id)}">Restore</button>`}</div>`).join("")}</div>`
+      : `<div class="empty">Nothing yet. The next time anyone clicks Save &amp; publish, a copy appears here.</div>`}`;
+}
+content.addEventListener("click", async e => {
+  const b = e.target.closest("[data-restore]"); if (!b || role !== "super_admin") return;
+  const v = VERSIONS.find(x => x.id === b.dataset.restore); if (!v) return;
+  if (dirty) { $("ver-msg").textContent = "You have unpublished changes in a website section. Publish or discard them first."; return; }
+  if (!b.dataset.confirm) { b.dataset.confirm = "1"; b.textContent = "Click again to restore"; return; }
+  b.disabled = true; $("ver-msg").textContent = "Restoring…";
+  try {
+    const current = (await db.doc("site/content").get()).data().data;
+    const changed = Object.keys({...current, ...v.data}).filter(k => JSON.stringify(current[k]) !== JSON.stringify(v.data[k]));
+    await db.doc("site/content").update({data: v.data, updatedAt: TS(), updatedBy: me.uid});
+    SAVED = structuredClone(v.data); S = structuredClone(v.data); dirty = false;
+    await loadMedia(v.data);
+    await recordVersion(changed, null, `Restored the version from ${fmtWhen(v.at)}`);
+    setStatus("Restored. The website shows that version now.", "okc");
+    drawVersions();
+  } catch { b.disabled = false; $("ver-msg").textContent = "That didn't restore. Make sure the latest database rules are published."; }
+});
 
 /* ---------------- replies ---------------- */
 async function drawReplies(){

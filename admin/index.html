@@ -4,7 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Site Admin</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#0b0a08">
+<title>A·A·O Admin</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -321,6 +325,11 @@ input[type=checkbox],input[type=radio]{accent-color:var(--gold-fill)}
 .tour-btns{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
 .tour-btns [hidden]{display:none}
 body.touring{overflow:hidden}
+.versions{display:grid;gap:8px;max-width:860px}
+.ver{display:flex;gap:14px;align-items:center;justify-content:space-between;border:1px solid var(--line);background:var(--panel);padding:12px 14px}
+.ver.cur{border-color:var(--gold-soft)}
+.ver-main{display:grid;gap:2px;min-width:0}
+.ver-ch{font-size:13px;color:var(--text);overflow-wrap:anywhere}
 .invite-list{display:grid;gap:6px;max-height:240px;overflow:auto}
 .inv{display:flex;gap:10px;align-items:center;padding:6px 8px;border:1px solid var(--line);cursor:pointer;min-width:0}
 .inv input{flex:none}

@@ -54,12 +54,25 @@ const linkText = u => String(u).replace(/^https?:\/\//,"").replace(/\/$/,"");
 
 function render(){
   const P = S.profile || {}, on = S.sections || {};
-  const navItems = [["about","About","opt"],["building","Building","opt"],["gallery","Gallery","opt"],["thoughts","Thoughts","opt3"],["journal","Journal","opt2"],["subscribe","Subscribe",""]].filter(([k]) => on[k]);
+  const journalLive = on.journal && S.journal && arr(S.journal.posts).some(p => p.status === "published" || (p.status === "soon" && S.journal.showSoon));
+  const navItems = [["about","About","opt"],["building","Building","opt"],["gallery","Gallery","opt"],["thoughts","Thoughts","opt3"],["journal","Journal","opt2"],["subscribe","Subscribe",""]]
+    .filter(([k]) => on[k] && (k !== "journal" || journalLive));
   document.getElementById("nav").innerHTML = navItems.map(([k,l,cls]) => `<li${cls?` class="${cls}"`:""}><a href="#${k}">${l}</a></li>`).join("");
+  const mm = document.getElementById("menu-list");
+  if (mm) mm.innerHTML = navItems.map(([k,l]) => `<li><a href="#${k}">${l}</a></li>`).join("") + `<li class="mm-social"><ul class="socials">${socialsHTML(false)}</ul></li>`;
 
-  let h = `<section class="hero"><div class="wrap"><div>
+  /* Buttons under the tagline. Defaults: "Work with me" (the featured venture's link) and "Get the weekly quote".
+     Edit or clear them in the admin under Homepage intro. */
+  const lead = arr(S.building && S.building.items).find(v => v.featured && v.link);
+  const ctas = [
+    [P.cta1Text ?? "Work with me", P.cta1Link ?? (lead ? lead.link : (on.building ? "#building" : "")), "btn"],
+    [P.cta2Text ?? "Get the weekly quote", P.cta2Link ?? (on.subscribe ? "#subscribe" : ""), "btn ghost"]
+  ].filter(([t, l]) => t && l);
+  const ctaHTML = ctas.length ? `<div class="hero-ctas">${ctas.map(([t, l, c]) => { const ext = !String(l).startsWith("#");
+    return `<a class="${c}" href="${esc(ext ? safeUrl(l) : l)}"${ext ? ` target="_blank" rel="noopener"` : ""}>${esc(t)}</a>`; }).join("")}</div>` : "";
+  let h = `<section class="hero"><div class="wrap"><div class="hero-text">
     <p class="kicker">${esc(P.kicker)}</p><h1>${nameHTML(P.name)}</h1>
-    <p class="lede">${esc(P.tagline)}</p>
+    <p class="lede">${esc(P.tagline)}</p>${ctaHTML}
     <ul class="socials" aria-label="Social links">${socialsHTML(true)}</ul></div>
     ${vidSrc(P.video) ? `<figure class="portrait has-video"><video src="${esc(vidSrc(P.video) + clipFrag(P))}" ${clipData(P)} ${cover(P, P.photo) ? `poster="${esc(cover(P, P.photo))}"` : ""} ${NO_MOTION ? "controls" : "autoplay"} muted loop playsinline preload="metadata" aria-label="${esc(P.photoAlt || "Video of " + plain(P.name))}"></video>${NO_MOTION ? "" : `<button class="sound" type="button" data-sound aria-pressed="false">Sound on</button>`}</figure>`
       : imgSrc(P.photo) ? `<figure class="portrait"><img src="${esc(imgSrc(P.photo))}" alt="${esc(P.photoAlt)}"></figure>` : ""}
@@ -75,9 +88,12 @@ function render(){
 
   if (on.building && S.building){ const B = S.building; h += `<section class="block" id="building"><div class="wrap">
     <div class="sec-head"><span class="label">Building</span><h2>${esc(B.heading)}</h2></div>
-    <div class="ventures">${arr(B.items).map(v => v.featured
+    ${(() => { const all = arr(B.items), shown = all.filter(v => v.featured || v.link), rest = all.filter(v => !v.featured && !v.link);
+      const soon = d => !d || /coming soon|more details/i.test(d);
+      return `<div class="ventures${shown.length < 3 ? " few" : ""}">${shown.map(v => v.featured
       ? `<article class="venture lead"><div><span class="st">${esc(v.status)}</span><h3>${gold(v.name)}</h3></div><div><p>${esc(v.description)}</p>${v.link ? `<div class="cta-row">${v.ctaText ? `<a class="btn" href="${esc(safeUrl(v.link))}" target="_blank" rel="noopener">${esc(v.ctaText)}</a>` : ""}<a href="${esc(safeUrl(v.link))}" target="_blank" rel="noopener">${esc(linkText(v.link))} →</a></div>` : ""}</div></article>`
       : `<article class="venture"><span class="st">${esc(v.status)}</span><h3>${gold(v.name)}</h3><p>${esc(v.description)}</p>${v.link ? `<a href="${esc(safeUrl(v.link))}" target="_blank" rel="noopener">${esc(linkText(v.link))} →</a>` : ""}</article>`).join("")}</div>
+      ${rest.length ? `<div class="works"><p class="works-h">Also in the works</p><ul>${rest.map(v => `<li><strong>${gold(v.name)}</strong>${v.status ? ` <span class="st">${esc(v.status)}</span>` : ""}${soon(v.description) ? "" : `<span class="wd">${esc(v.description)}</span>`}</li>`).join("")}</ul></div>` : ""}`; })()}
     </div></section>`; }
 
   if (on.interests && S.interests){ const I = S.interests; h += `<section class="block" id="interests"><div class="wrap">
@@ -115,10 +131,10 @@ function render(){
   const Qcur = S.quote ? (arr(S.quote.items).find(q => q && q.text) || (S.quote.text ? S.quote : null)) : null;
   if (on.quote && Qcur){ const Q = {label: S.quote.label, text: Qcur.text, by: Qcur.by}; h += `<section class="quote" aria-label="Quote"><div class="wrap">
     <div class="sec-head" style="margin-bottom:28px"><span class="label">${esc(Q.label)}</span><span></span></div>
-    <div class="indent"><blockquote>${esc(Q.text)}</blockquote>${Q.by ? `<p class="by">${esc(Q.by)}</p>` : ""}</div>
+    <div class="indent"><blockquote>${esc(Q.text)}</blockquote>${Q.by && !/replace with your own|sample quote/i.test(Q.by) ? `<p class="by">${esc(Q.by.replace(/\s*·\s*$/, ""))}</p>` : ""}</div>
     </div></section>`; }
 
-  if (on.journal && S.journal){ const J = S.journal; const visible = arr(J.posts).map((p,i) => [p,i]).filter(([p]) => p.status !== "draft");
+  if (journalLive){ const J = S.journal; const visible = arr(J.posts).map((p,i) => [p,i]).filter(([p]) => p.status === "published" || (p.status === "soon" && J.showSoon));
     h += `<section class="block" id="journal"><div class="wrap">
     <div class="sec-head"><span class="label">Journal</span><h2>${esc(J.heading)}</h2></div>
     <div class="posts">${visible.map(([p,i]) => {
@@ -128,7 +144,8 @@ function render(){
     </div></section>`; }
 
   if (on.subscribe && S.subscribe){ const U = S.subscribe; h += `<section class="block" id="subscribe"><div class="wrap sub">
-    <div class="intro"><div class="sec-head" style="grid-template-columns:1fr;gap:10px;margin:0"><span class="label">Subscribe</span><h2>${esc(U.heading)}</h2></div><p>${esc(U.text)}</p></div>
+    <div class="intro"><div class="sec-head" style="grid-template-columns:1fr;gap:10px;margin:0"><span class="label">Subscribe</span><h2>${esc(U.heading)}</h2></div><p>${esc(U.text)}</p>
+    ${(U.launchNote ?? "Launching soon. Sign up now and you'll get the very first one.") ? `<p class="launch">✦ ${esc(U.launchNote ?? "Launching soon. Sign up now and you'll get the very first one.")}</p>` : ""}</div>
     <form class="signup" id="signup" novalidate>
       <label class="field" for="sub-name">First name<input type="text" id="sub-name" name="name" autocomplete="given-name" placeholder="Your first name"></label>
       <label class="field" for="sub-email">Email<input type="email" id="sub-email" name="email" autocomplete="email" placeholder="you@example.com" required></label>
@@ -292,4 +309,20 @@ if (fb) {
     loadReplies();
   })();
 }
+})();
+
+/* Phone menu */
+(() => {
+  const btn = document.getElementById("menu-btn"), sheet = document.getElementById("menu-sheet");
+  if (!btn || !sheet) return;
+  const set = open => { sheet.hidden = !open; btn.setAttribute("aria-expanded", String(open)); btn.textContent = open ? "Close" : "Menu"; document.body.style.overflow = open ? "hidden" : ""; };
+  btn.addEventListener("click", () => set(sheet.hidden));
+  sheet.addEventListener("click", e => {
+    const a = e.target.closest("a"); if (!a) return;
+    const id = (a.getAttribute("href") || "").startsWith("#") ? a.getAttribute("href").slice(1) : null;
+    set(false);
+    if (id && document.getElementById(id)) { e.preventDefault(); requestAnimationFrame(() => document.getElementById(id).scrollIntoView({behavior: "smooth"})); history.replaceState(null, "", "#" + id); }
+  });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !sheet.hidden) set(false); });
+  window.addEventListener("resize", () => { if (window.innerWidth > 560 && !sheet.hidden) set(false); });
 })();

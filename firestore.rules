@@ -37,6 +37,12 @@ service cloud.firestore {
     }
 
     // Uploaded photos (stored as compressed images): everyone reads, staff uploads/removes.
+    // Website history: a copy of the site content is saved on every Publish. Super admins restore and tidy up.
+    match /site_versions/{id} {
+      allow read: if isStaff();
+      allow create: if isStaff() && request.resource.data.by == request.auth.uid && request.resource.data.data is map;
+      allow delete: if isSuper();
+    }
     match /media/{id} {
       allow read: if true;
       allow create: if isStaff()

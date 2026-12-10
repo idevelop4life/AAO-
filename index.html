@@ -5,6 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Angela Agunwami Onwuka</title>
 <meta name="description" content="Angela Agunwami Onwuka: Nigerian-American founder, technologist and content creator based in Atlanta.">
+<!-- Link preview (Instagram, WhatsApp, X, LinkedIn, iMessage). If you move to your own domain, change the address in the 3 lines that use it. -->
+<link rel="canonical" href="https://agunwami-personal-website.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Angela Agunwami Onwuka">
+<meta property="og:title" content="Angela Agunwami Onwuka">
+<meta property="og:description" content="Founder, technologist and content creator. Building businesses, exploring AI, and sharing the life in between.">
+<meta property="og:url" content="https://agunwami-personal-website.vercel.app/">
+<meta property="og:image" content="https://agunwami-personal-website.vercel.app/og.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Angela Agunwami Onwuka: founder, technologist and content creator">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@agunwamiii">
+<meta name="theme-color" content="#0b0a08">
+<!-- Tab and home-screen icon: the gold tiger -->
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..800;1,6..96,400..700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -58,6 +75,21 @@ header.top .wrap{display:flex;align-items:center;justify-content:space-between;g
 nav ul{display:flex;gap:clamp(14px,2.4vw,28px);list-style:none;margin:0;padding:0;font-size:13px;letter-spacing:.14em;text-transform:uppercase}
 nav a{color:var(--muted)}
 nav a:hover{color:var(--gold);text-decoration:none}
+/* buttons under the tagline */
+.hero-ctas{display:flex;flex-wrap:wrap;gap:12px;margin:-8px 0 28px}
+.btn.ghost{background:none;color:var(--gold);border:1px solid var(--gold)}
+.btn.ghost:hover{background:var(--gold);color:var(--ink)}
+/* phone menu */
+.menu-btn{display:none;background:none;border:1px solid var(--line);color:var(--text);font:600 12px/1 var(--body);letter-spacing:.16em;text-transform:uppercase;padding:10px 14px;border-radius:999px;cursor:pointer}
+.menu-btn[aria-expanded="true"]{border-color:var(--gold);color:var(--gold)}
+.menu-sheet{position:fixed;top:64px;left:0;right:0;bottom:0;z-index:9;background:var(--ink);overflow:auto;padding:12px 20px 40px}
+.menu-sheet ul{list-style:none;margin:0;padding:0}
+.menu-sheet #menu-list{display:block;text-transform:none;letter-spacing:0;font-size:inherit}
+.menu-sheet .socials{display:flex;flex-wrap:wrap}
+.menu-sheet #menu-list > li > a{display:block;padding:16px 0;border-bottom:1px solid var(--line);font-family:var(--display);font-size:28px;color:var(--text)}
+.menu-sheet #menu-list > li > a:hover{color:var(--gold);text-decoration:none}
+.menu-sheet .mm-social{padding-top:24px}
+@media (max-width:560px){header nav{display:none}.menu-btn{display:inline-block}}
 @media (max-width:560px){nav ul li.opt{display:none}nav ul{gap:12px;font-size:11px;letter-spacing:.08em}header.top .right{gap:10px}header.top .wrap{gap:12px}.theme-btn{width:32px;height:32px}}
 @media (max-width:380px){nav ul li.opt2{display:none}}
 @media (max-width:340px){nav ul li.opt3{display:none}}
@@ -79,6 +111,14 @@ nav a:hover{color:var(--gold);text-decoration:none}
 .portrait img{display:block;width:100%;height:100%;object-fit:cover}
 .portrait::after{content:"";position:absolute;inset:-10px 10px 10px -10px;border:1px solid var(--line);z-index:-1}
 @media (max-width:820px){.hero .wrap{grid-template-columns:1fr}.portrait{max-width:360px}}
+@media (max-width:560px){
+  .hero{padding-top:36px}
+  .hero .wrap{display:flex;flex-direction:column;gap:0}
+  .hero .hero-text{display:contents}
+  .hero .kicker{order:1}.hero h1{order:2}.hero .portrait{order:3;width:78%;max-width:300px;margin:26px 0 6px;padding:10px}
+  .hero p.lede{order:4}.hero-ctas{order:5}.hero .socials{order:6}
+  .hero-ctas{flex-direction:column;align-self:stretch;align-items:stretch}.hero-ctas .btn{width:auto;align-self:stretch;text-align:center;justify-content:center;display:flex}
+}
 
 /* sections */
 section.block{padding:clamp(64px,9vw,112px) 0;border-top:1px solid var(--line)}
@@ -105,12 +145,21 @@ section.block{padding:clamp(64px,9vw,112px) 0;border-top:1px solid var(--line)}
 /* building */
 .ventures{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line)}
 .venture{background:var(--card);padding:30px 28px 32px;display:flex;flex-direction:column;gap:10px}
-.venture .st{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold-soft)}
+.venture .st{font-size:12.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold-soft)}
 .venture h3{font-size:26px}
 .venture p{margin:0;color:var(--muted);font-size:15.5px}
 .venture a{font-size:14px;margin-top:auto;padding-top:8px;overflow-wrap:anywhere}
 .venture.lead{grid-column:1/-1;display:grid;grid-template-columns:1fr 1.4fr;gap:40px;padding:40px}
 .venture.lead h3{font-size:clamp(30px,3.4vw,40px)}
+.ventures.few{grid-template-columns:1fr}
+.works{margin-top:28px;border-top:1px solid var(--line);padding-top:22px}
+.works-h{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);margin:0 0 12px}
+.works ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px 28px}
+.works li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.works li strong{font-family:var(--display);font-weight:500;font-size:19px}
+.works li .st{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold-soft)}
+.works li .wd{flex-basis:100%;color:var(--muted);font-size:15px}
+.launch{margin-top:14px;color:var(--gold);font-weight:600}
 @media (max-width:900px){.ventures{grid-template-columns:1fr 1fr}.venture.lead{grid-template-columns:1fr;gap:12px}}
 @media (max-width:560px){.ventures{grid-template-columns:1fr}.venture.lead{padding:30px 28px}}
 
@@ -176,7 +225,7 @@ a.btn:hover{text-decoration:none}
 /* journal */
 .posts{display:grid;grid-template-columns:repeat(3,1fr);gap:36px}
 .post{display:flex;flex-direction:column;gap:12px;padding-top:22px;border-top:1px solid var(--gold-soft)}
-.post .meta{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.post .meta{font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
 .post h3{font-size:25px;line-height:1.2}
 .post p{margin:0;color:var(--muted);font-size:15.5px}
 .post button.read{align-self:flex-start;background:none;border:0;padding:0;color:var(--gold);font:inherit;font-size:14px;cursor:pointer}
@@ -275,10 +324,12 @@ header.top .right{display:flex;align-items:center;gap:clamp(14px,2.4vw,28px)}
     <a class="mark" href="#top" aria-label="Back to top">A·A·O</a>
     <div class="right">
       <nav aria-label="Main"><ul id="nav"></ul></nav>
+      <button class="menu-btn" type="button" id="menu-btn" aria-expanded="false" aria-controls="menu-sheet">Menu</button>
       <button class="theme-btn" type="button" id="theme-btn" aria-pressed="false" aria-label="Switch to gold mode" title="Switch to gold mode"></button>
     </div>
   </div>
 </header>
+<div class="menu-sheet" id="menu-sheet" hidden><nav aria-label="Menu"><ul id="menu-list"></ul></nav></div>
 
 <main id="top"></main>
 
