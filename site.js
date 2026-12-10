@@ -155,6 +155,7 @@ function render(){
       </div></fieldset>
       <button class="btn" type="submit" id="sub-btn">Subscribe</button>
       <p class="msg" id="sub-msg" role="status" aria-live="polite"></p>
+      <p class="fine">We'll only use your email to send what you signed up for. <a href="/privacy">Privacy</a></p>
     </form></div></section>`; }
 
   document.getElementById("top").innerHTML = h;
@@ -198,8 +199,10 @@ function renderReplies(){
 async function loadReplies(){
   if (!fb) return;
   try {
-    const snap = await fb.collection("replies").orderBy("createdAt", "asc").limit(1000).get();
-    REPLIES = snap.docs.map(d => { const r = d.data(); return {id: d.id, thought_id: r.thoughtId, name: r.name, body: r.body, created_at: r.createdAt && r.createdAt.toDate ? r.createdAt.toDate().toISOString() : ""}; });
+    /* Only approved replies are public. New replies wait for approval in the admin. */
+    const snap = await fb.collection("replies").where("approved", "==", true).limit(1000).get();
+    REPLIES = snap.docs.map(d => { const r = d.data(); return {id: d.id, thought_id: r.thoughtId, name: r.name, body: r.body, created_at: r.createdAt && r.createdAt.toDate ? r.createdAt.toDate().toISOString() : ""}; })
+      .sort((a, b) => a.created_at.localeCompare(b.created_at));
     renderReplies();
   } catch {}
 }
@@ -209,12 +212,12 @@ async function postReply(form){
   const name = form.querySelector(".rname").value.trim().slice(0,60), body = form.querySelector("textarea").value.trim().slice(0,500);
   if (!name || !body) { msg.textContent = "Add your name and a reply."; return; }
   btn.disabled = true; msg.textContent = "Posting…";
-  try { await fb.collection("replies").add({thoughtId: tid, name, body, createdAt: firebase.firestore.FieldValue.serverTimestamp()}); }
+  try { await fb.collection("replies").add({thoughtId: tid, name, body, approved: false, createdAt: firebase.firestore.FieldValue.serverTimestamp()}); }
   catch { btn.disabled = false; msg.textContent = "That didn't post. Please try again."; return; }
   btn.disabled = false;
   try { localStorage.setItem("reply-name", name); } catch {}
-  form.querySelector("textarea").value = ""; form.hidden = true; msg.textContent = "";
-  loadReplies();
+  form.querySelector("textarea").value = "";
+  msg.textContent = "Thank you! Your reply will appear once it's approved.";
 }
 
 /* clicks and forms */
@@ -298,8 +301,16 @@ async function loadMedia(obj){
 if (fb) {
   (async () => {
     try {
-      const snap = await fb.doc("site/content").get();
-      const d = snap.exists ? snap.data().data : null;
+      /* Preview from the admin: show the unpublished draft in this tab only */
+      let preview = null;
+      try { if (new URLSearchParams(location.search).get("preview") === "1") preview = JSON.parse(localStorage.getItem("aao-preview") || "null"); } catch {}
+      if (preview) {
+        const bar = document.createElement("div"); bar.className = "preview-bar";
+        bar.innerHTML = `<strong>Preview</strong> · not published yet. Only you can see this. <button type="button" onclick="window.close()">Close preview</button>`;
+        document.body.prepend(bar);
+      }
+      const snap = preview ? null : await fb.doc("site/content").get();
+      const d = preview || (snap.exists ? snap.data().data : null);
       if (d && typeof d === "object") {
         await loadMedia(d);
         S = {...FALLBACK, ...d, sections: {...FALLBACK.sections, ...(d.sections || {})}};

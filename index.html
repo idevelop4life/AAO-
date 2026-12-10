@@ -22,6 +22,10 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<!-- Helps Google show your name, photo and social links when people search for you -->
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Person", "name": "Angela Agunwami Onwuka", "alternateName": "Agunwami", "url": "https://agunwami-personal-website.vercel.app/", "image": "https://agunwami-personal-website.vercel.app/og.jpg", "jobTitle": "Founder & CEO", "worksFor": {"@type": "Organization", "name": "Agunwami Enterprises", "url": "https://agunwamienterprise.com"}, "description": "Nigerian-American founder, technologist and content creator based in Atlanta.", "homeLocation": {"@type": "Place", "name": "Atlanta, Georgia"}, "sameAs": ["https://instagram.com/agunwamiii", "https://www.tiktok.com/@agunwamiii", "https://x.com/agunwamiii", "https://agunwamienterprise.com"]}</script>
+<!-- Visitor stats: Vercel Web Analytics (no cookies). Turn it on in Vercel: your project > Analytics > Enable. -->
+<script defer src="/_vercel/insights/script.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..800;1,6..96,400..700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -159,6 +163,9 @@ section.block{padding:clamp(64px,9vw,112px) 0;border-top:1px solid var(--line)}
 .works li strong{font-family:var(--display);font-weight:500;font-size:19px}
 .works li .st{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold-soft)}
 .works li .wd{flex-basis:100%;color:var(--muted);font-size:15px}
+.preview-bar{position:sticky;top:0;z-index:20;background:var(--gold);color:var(--ink);text-align:center;padding:10px 16px;font-size:14px}
+.preview-bar button{margin-left:10px;background:var(--ink);color:var(--gold);border:0;padding:6px 12px;cursor:pointer;font:inherit;font-weight:700}
+.fine{margin:4px 0 0;font-size:13px;color:var(--muted)}.fine a{color:var(--muted);text-decoration:underline}
 .launch{margin-top:14px;color:var(--gold);font-weight:600}
 @media (max-width:900px){.ventures{grid-template-columns:1fr 1fr}.venture.lead{grid-template-columns:1fr;gap:12px}}
 @media (max-width:560px){.ventures{grid-template-columns:1fr}.venture.lead{padding:30px 28px}}
@@ -273,6 +280,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:24px;
 footer .mark{font-size:30px}
 footer p{margin:6px 0 0;color:var(--muted);font-size:14px}
 footer .socials a{padding:8px 12px}
+.foot-links{flex-basis:100%;margin:6px 0 0;font-size:14px}.foot-links a{color:var(--muted)}.foot-links a:hover{color:var(--gold)}
 
 
 /* video */
@@ -337,6 +345,7 @@ header.top .right{display:flex;align-items:center;gap:clamp(14px,2.4vw,28px)}
   <div class="wrap">
     <div><a class="mark" href="#top">A·A·O</a><p id="foot-line"></p></div>
     <ul class="socials" id="foot-socials" aria-label="Social links"></ul>
+    <p class="foot-links"><a href="/privacy">Privacy</a></p>
   </div>
 </footer>
 

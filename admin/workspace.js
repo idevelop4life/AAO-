@@ -161,7 +161,7 @@ document.addEventListener("submit", e => { const f = e.target.closest("[data-sta
 function stop(){ clearInterval(remTimer); removeDock(); subs.forEach(u => u()); subs = []; leave(); clearInterval(beatTimer); const b = $("bell"); if (b) b.hidden = true; const w = $("me-bubble-wrap"); if (w) w.hidden = true; }
 function leave(){ viewSubs.forEach(u => u()); viewSubs = []; current = null; if (typeof drawDock === "function") drawDock(); }
 function refresh(k){
-  drawSummary(); drawDock(); drawExtras(); runReminders();
+  drawSummary(); drawSetup(); drawDock(); drawExtras(); runReminders();
   if (current === "ws_tasks" && pendingTask && TASKS.find(t => t.id === pendingTask) && !$("ws-modal")) { const id = pendingTask; pendingTask = null; openTask(id); return; }
   if (!current || (k && current !== k)) return;
   if (current === "ws_chat") {                                    /* never rebuild an open conversation */
@@ -1064,6 +1064,105 @@ document.addEventListener("click", e => {
 });
 window.addEventListener("resize", () => { if (MINI.length > maxWins()) { MINI = MINI.slice(0, maxWins()); saveMini(); drawDock(); } });
 
-window.WS = {tabs: TABS, draw, start, stop, leave, badges, drawSummary, drawNoticeBanner, openMini: id => openMini(id)};
+
+/* ===== SEARCH (Ctrl/Cmd + K) ===== */
+function searchItems(){
+  const out = A.pages().map(([k, l]) => ({kind: "Page", label: l, go: () => A.goto(k)}));
+  if (canWS("ws_tasks")) TASKS.forEach(t => out.push({kind: "Task", label: t.title, sub: `${pname(t.assignee)} · ${(STATUSES.find(x => x[0] === (t.status || "todo")) || STATUSES[0])[1]}`, go: () => A.goto("ws_tasks", {id: t.id})}));
+  members().filter(id => id !== uid()).forEach(id => out.push({kind: "Person", label: pname(id), sub: person(id).title || person(id).email || "", go: () => canWS("ws_chat") ? openDM(id) : A.goto("ws_team")}));
+  if (canWS("ws_chat")) CHANNELS.forEach(c => out.push({kind: "Chat", label: chName(c), sub: c.lastMessage || "", go: () => A.goto("ws_chat", {channel: c.id})}));
+  if (canWS("ws_docs")) DOCS.forEach(d => out.push({kind: "File", label: d.name, sub: d.folder || "General", go: () => window.open(d.url, "_blank", "noopener")}));
+  NOTICES.forEach(n => out.push({kind: "Notice", label: n.title, sub: pname(n.by), go: () => A.goto("ws_notices")}));
+  if (canWS("ws_calendar")) EVENTS.forEach(e => out.push({kind: "Event", label: e.title, sub: fmtDay(evDay(e)) + (timed(e) ? " · " + evTime(e) : ""), go: () => A.goto("ws_calendar", {event: e.id})}));
+  return out;
+}
+let searchSel = 0, searchList = [];
+function openSearch(){
+  closeModal(); closeAdd();
+  modal(`<div class="search-box"><input type="search" id="search-q" placeholder="Search tasks, people, chats, files, pages…" autocomplete="off" aria-label="Search">
+    <div class="search-res" id="search-res" role="listbox"></div><p class="hint" style="margin:0">↑ ↓ to move · Enter to open · Esc to close</p></div>`);
+  const q = $("search-q"); q.focus(); q.addEventListener("input", runSearch); runSearch();
+}
+function runSearch(){
+  const q = ($("search-q").value || "").trim().toLowerCase(), all = searchItems();
+  searchList = (q ? all.filter(x => (x.label + " " + (x.sub || "") + " " + x.kind).toLowerCase().includes(q)) : all.filter(x => x.kind === "Page")).slice(0, 30);
+  searchSel = 0; paintSearch();
+}
+function paintSearch(){
+  const box = $("search-res"); if (!box) return;
+  box.innerHTML = searchList.map((x, i) => `<button type="button" class="sr-item${i === searchSel ? " on" : ""}" data-sr="${i}" role="option" aria-selected="${i === searchSel}"><span class="sr-kind">${esc(x.kind)}</span><span class="sr-t"><strong>${esc(x.label)}</strong>${x.sub ? `<span class="hint">${esc(String(x.sub).slice(0, 80))}</span>` : ""}</span></button>`).join("")
+    || `<p class="hint" style="padding:10px">Nothing found.</p>`;
+  const on = box.querySelector(".on"); if (on) on.scrollIntoView({block: "nearest"});
+}
+function pickSearch(i){ const x = searchList[i]; if (!x) return; closeModal(); x.go(); }
+document.addEventListener("keydown", e => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && uid()) { e.preventDefault(); openSearch(); return; }
+  if (!$("search-q") || !document.activeElement || document.activeElement.id !== "search-q") return;
+  if (e.key === "ArrowDown") { e.preventDefault(); searchSel = Math.min(searchList.length - 1, searchSel + 1); paintSearch(); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); searchSel = Math.max(0, searchSel - 1); paintSearch(); }
+  else if (e.key === "Enter") { e.preventDefault(); pickSearch(searchSel); }
+});
+document.addEventListener("click", e => { const it = e.target.closest("[data-sr]"); if (it) pickSearch(+it.dataset.sr); });
+
+/* ===== QUICK ADD (+) ===== */
+function addOptions(){
+  return [
+    canWS("ws_tasks") && ["task", "✓", "New task"],
+    canWS("ws_calendar") && ["event", "📅", "New event"],
+    canPost() && ["notice", "📢", "Post a notice"],
+    canWS("ws_chat") && ["message", "💬", "New message"],
+    canWS("ws_docs") && ["file", "📄", "Upload a file"],
+  ].filter(Boolean);
+}
+function closeAdd(){ const m = $("add-menu"); if (m) m.hidden = true; const b = $("add-btn"); if (b) b.setAttribute("aria-expanded", "false"); }
+function toggleAdd(){
+  const m = $("add-menu"), b = $("add-btn"); if (!m) return;
+  if (!m.hidden) return closeAdd();
+  m.innerHTML = addOptions().map(([k, ic, l]) => `<button type="button" data-add="${k}"><span aria-hidden="true">${ic}</span>${l}</button>`).join("") || `<p class="hint" style="padding:10px;margin:0">Nothing to add with your access.</p>`;
+  m.hidden = false; b.setAttribute("aria-expanded", "true");
+}
+document.addEventListener("click", e => {
+  if (e.target.closest("#add-btn")) { toggleAdd(); return; }
+  if (e.target.closest("#search-btn")) { openSearch(); return; }
+  const a = e.target.closest("[data-add]");
+  if (a) { closeAdd(); const k = a.dataset.add;
+    if (k === "task") modal(`<h3 class="group-title" style="margin-top:0">New task</h3>` + taskForm());
+    else if (k === "event") modal(`<h3 class="group-title" style="margin-top:0">New event</h3>` + eventForm({date: dayStr(new Date())}));
+    else if (k === "notice") modal(noticeForm(), true);
+    else if (k === "message") pickPeople("New message", false);
+    else if (k === "file") A.goto("ws_docs");
+    return; }
+  if (!e.target.closest("#add-menu")) closeAdd();
+});
+
+/* ===== GET SET UP (starter checklist on My overview) ===== */
+function drawSetup(){
+  const box = $("me-setup"); if (!box || !uid()) return;
+  let hidden = false, toured = false; try { hidden = !!localStorage.getItem("aao-setup-hide-" + uid()); toured = !!localStorage.getItem("aao-tour-done-" + uid()); } catch {}
+  const me = PEOPLE[uid()] || {};
+  const steps = [
+    ["Add your profile photo", !!me.photo, "Edit your profile, below"],
+    ["Add your display name", !!me.name, "Edit your profile, below"],
+    ["Take the tour", toured, "data-start-tour"],
+    ["Read the team notices", NOTICES.length === 0 || unreadNotices().length === 0, "notices"],
+    ...(canWS("ws_chat") ? [["Say hello in chat", CHANNELS.some(c => c.lastFrom === uid()), "chat"]] : []),
+  ];
+  const done = steps.filter(x => x[1]).length;
+  if (hidden || done === steps.length) { box.innerHTML = ""; return; }
+  box.innerHTML = `<section class="setup"><div class="setup-head"><h3 class="group-title" style="margin:0">Get set up <span class="chip">${done}/${steps.length}</span></h3>
+      <button class="x-del" type="button" data-setup-hide aria-label="Hide this checklist">Hide</button></div>
+    <div class="setup-bar"><i style="width:${Math.round(done / steps.length * 100)}%"></i></div>
+    <ul>${steps.map(([t, ok, how]) => `<li class="${ok ? "ok" : ""}"><span aria-hidden="true">${ok ? "✓" : "○"}</span>
+      ${ok ? `<span>${esc(t)}</span>` : how === "data-start-tour" ? `<button type="button" class="lnk" data-start-tour>${esc(t)}</button>`
+        : how === "notices" ? `<button type="button" class="lnk" data-go-notices>${esc(t)}</button>` : how === "chat" ? `<button type="button" class="lnk" data-setup-chat>${esc(t)}</button>`
+        : `<button type="button" class="lnk" data-setup-profile>${esc(t)}</button>`}</li>`).join("")}</ul></section>`;
+}
+document.addEventListener("click", e => {
+  if (e.target.closest("[data-setup-hide]")) { try { localStorage.setItem("aao-setup-hide-" + uid(), "1"); } catch {} drawSetup(); }
+  if (e.target.closest("[data-setup-chat]")) A.goto("ws_chat");
+  if (e.target.closest("[data-setup-profile]")) { const f = $("name-form"); if (f) f.scrollIntoView({behavior: "smooth", block: "center"}); }
+});
+
+window.WS = {tabs: TABS, draw, start, stop, leave, badges, drawSummary, drawSetup, drawNoticeBanner, openMini: id => openMini(id)};
 })();
 

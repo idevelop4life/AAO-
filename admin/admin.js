@@ -165,6 +165,7 @@ async function boot(user){
   const when = snap && snap.exists ? snap.data().updatedAt : null;
   setStatus(when ? `Last published ${fmtWhen(when)}.` : "All changes saved.");
   if (role === "super_admin") { refreshPendingCount(); watchApprovals(); }
+  refreshReplyBadge();
   if (window.TOUR) TOUR.maybeStart();
 }
 /* Doorway for workspace.js */
@@ -173,6 +174,8 @@ window.__ADMIN = {
   setStatus: (t, c) => setStatus(t, c),
   get me() { return me; }, get role() { return role; }, get perms() { return perms; }, get myName() { return myName; },
   can: k => can(k),
+  pages: () => [["account", "My overview"], ...(Object.keys(CONTENT_TABS).some(k => can(k)) ? [["site", "Edit the website"]] : []), ...Object.keys(CONTENT_TABS).filter(k => can(k)).map(k => [k, "Website: " + CONTENT_TABS[k][0]]),
+    ...(can("replies") ? [["replies", "Replies"]] : []), ...(can("subscribers") ? [["subscribers", "Subscribers"]] : []), ...(role === "super_admin" ? [["users", "Users & access"], ["versions", "Website history"]] : [])],
   goto: (t, open) => { tab = t; window.__WS_OPEN = open || null; drawNav(); draw(); window.scrollTo(0, 0); },
   redrawNav: () => drawNav()
 };
@@ -370,15 +373,16 @@ const CONTENT_TABS = {
     ${[["about","About"],["building","Building"],["interests","Interests"],["gallery","Gallery"],["thoughts","Thoughts"],["quote","Quote"],["journal","Journal"],["subscribe","Subscribe"]].map(([k,l]) => fCheck(l, ["sections",k])).join("")}`]
 };
 const OTHER_TABS = {
-  replies: "Replies", subscribers: "Subscribers", users: "Users & access", versions: "Website history", account: "My overview"
+  site: "Website", replies: "Replies", subscribers: "Subscribers", users: "Users & access", versions: "Website history", account: "My overview"
 };
 
 function drawNav(){
-  const c = Object.entries(CONTENT_TABS).filter(([k]) => can(k)).map(([k,[l]]) => btn(k,l)).join("");
-  const a = (can("replies") ? btn("replies", "Replies") : "") + (can("subscribers") ? btn("subscribers", "Subscribers") : "");
+  const anySite = Object.keys(CONTENT_TABS).some(k => can(k));
+  const c = anySite ? `<button type="button" data-tab="site" ${tab === "site" || tab in CONTENT_TABS ? 'aria-current="page"' : ""}>Edit the website</button>` : "";
+  const a = (can("replies") ? btn("replies", `Replies <span id="replies-badge">${replyPending ? `<span class="chip" style="margin-left:6px">${replyPending}</span>` : ""}</span>`) : "") + (can("subscribers") ? btn("subscribers", "Subscribers") : "");
   const s = role === "super_admin" ? btn("users", `Users &amp; access <span id="pending-badge"></span>`) + btn("versions", "Website history") : "";
   const w = window.WS ? Object.entries(WS.tabs).filter(([k]) => can(k)).map(([k, l]) => btn(k, `${l} <span class="nav-badge" data-badge="${k}"></span>`)).join("") : "";
-  $("tabs").innerHTML = btn("account", "My overview") + group("Workspace", w) + group("Website", c) + group("Audience", a) + group("Access", s);
+  $("tabs").innerHTML = btn("account", "My overview") + group("Workspace", w) + group("Website", c + a) + group("Access", s);
   if (window.WS) WS.badges();
   function group(name, items){
     if (!items) return "";
@@ -401,7 +405,8 @@ function setHash(t, item){ try { history.replaceState(null, "", "#/" + t + (item
 window.__setHash = item => setHash(tab, item);
 function draw(){
   if (window.WS) WS.leave();
-  if (tab !== "account" && tab !== "users" && tab !== "versions" && !can(tab)) tab = "account";
+  if (tab === "site" && !Object.keys(CONTENT_TABS).some(k => can(k))) tab = "account";
+  if (!["account", "users", "versions", "site"].includes(tab) && !can(tab)) tab = "account";
   if ((tab === "users" || tab === "versions") && role !== "super_admin") tab = "account";
   setHash(tab, window.__WS_OPEN && (window.__WS_OPEN.id || window.__WS_OPEN.channel || window.__WS_OPEN.event));
   if (window.WS && WS.tabs[tab]) { $("savebar").hidden = true; $("tab-title").textContent = WS.tabs[tab]; WS.draw(tab); return; }
@@ -409,9 +414,9 @@ function draw(){
   const isContent = tab in CONTENT_TABS;
   $("savebar").hidden = !isContent;
   $("tab-title").textContent = isContent ? CONTENT_TABS[tab][0] : OTHER_TABS[tab];
-  if (isContent) { $("content").innerHTML = CONTENT_TABS[tab][1](); hydrateVideos(); return; }
+  if (isContent) { $("content").innerHTML = `<button class="back-link" type="button" data-tab-go="site">← All website sections</button>` + CONTENT_TABS[tab][1](); hydrateVideos(); return; }
   $("content").innerHTML = `<p class="hint">Loading…</p>`;
-  ({replies: drawReplies, subscribers: drawSubscribers, users: drawUsers, versions: drawVersions, account: drawAccount})[tab]();
+  ({site: drawSite, replies: drawReplies, subscribers: drawSubscribers, users: drawUsers, versions: drawVersions, account: drawAccount})[tab]();
 }
 
 /* ---------------- content editing ---------------- */
@@ -595,8 +600,28 @@ $("save").addEventListener("click", async () => {
     setStatus(err && err.code === "permission-denied" ? "You don't have permission to publish. Ask a super admin." : "Couldn't publish. Check your connection and try again.", "err");
   } finally { saving = false; $("save").disabled = false; }
 });
+$("preview").addEventListener("click", previewSite);
 $("discard").addEventListener("click", () => { if (!dirty) return; S = structuredClone(SAVED); dirty = false; draw(); setStatus("Changes discarded."); });
 window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+/* ---------------- "Edit the website": one page with a card per section ---------------- */
+const SITE_CARDS = {profile: ["✦", "Your name, tagline, photo and the buttons under it"], socials: ["@", "Instagram, TikTok and X links"], about: ["✎", "Your story and quick facts"],
+  building: ["◆", "Agunwami Enterprises and your projects"], interests: ["✧", "What keeps you curious"], gallery: ["▣", "Photos and videos"], thoughts: ["❝", "Short posts, with video and Post to X"],
+  quote: ["“", "Quote of the week"], journal: ["☰", "Longer posts"], subscribe: ["✉", "The sign-up box"], sections: ["◐", "Turn sections on or off"]};
+function drawSite(){
+  const keys = Object.keys(CONTENT_TABS).filter(k => can(k));
+  content.innerHTML = `<p class="hint" style="max-width:640px">Pick a section to edit. When you're done, click <b>Preview</b> to check it, then <b>Save &amp; publish</b>.</p>
+    <div class="site-cards">${keys.map(k => { const [ic, d] = SITE_CARDS[k] || ["•", ""]; const off = S && S.sections && k in S.sections && !S.sections[k];
+      return `<button class="site-card" type="button" data-tab-go="${k}"><span class="sc-ic" aria-hidden="true">${ic}</span><strong>${esc(CONTENT_TABS[k][0])}</strong><span class="hint">${esc(d)}</span>${off ? `<span class="chip muted">Hidden on site</span>` : ""}</button>`; }).join("")}</div>
+    <div class="row-btns" style="margin-top:18px"><a class="btn ghost sm" href="/" target="_blank" rel="noopener">View the live website</a></div>`;
+}
+content.addEventListener("click", e => { const b = e.target.closest("[data-tab-go]"); if (b) window.__ADMIN.goto(b.dataset.tabGo); });
+/* Preview: open the unpublished draft in a new tab */
+function previewSite(){
+  try { localStorage.setItem("aao-preview", JSON.stringify(S)); } catch { setStatus("Preview isn't available in this browser.", "err"); return; }
+  window.open("/?preview=1", "_blank");
+  setStatus(dirty ? "Preview opened in a new tab. Nothing is published until you click Save & publish." : "Preview opened. There are no unpublished changes.");
+}
 
 /* ---------------- website history (versions) ----------------
    Every Publish keeps a full copy of the website content in "site_versions", so a super admin can
@@ -648,18 +673,48 @@ content.addEventListener("click", async e => {
 });
 
 /* ---------------- replies ---------------- */
+/* Replies from visitors wait here until someone approves them; only approved ones show on the website. */
+let repliesMigrated = false, replyPending = 0;
+async function migrateReplies(docs){
+  /* replies posted before approval existed were already public: keep them public */
+  if (repliesMigrated) return; repliesMigrated = true;
+  const old = docs.filter(d => d.data().approved === undefined);
+  if (old.length) { const b = db.batch(); old.slice(0, 450).forEach(d => b.update(db.collection("replies").doc(d.id), {approved: true})); try { await b.commit(); } catch {} }
+}
+async function refreshReplyBadge(){
+  if (!can("replies")) return;
+  try {
+    const all = (await db.collection("replies").limit(1000).get()).docs; await migrateReplies(all);
+    const n = replyPending = all.filter(d => d.data().approved === false).length, b = document.getElementById("replies-badge");
+    if (b) b.innerHTML = n ? `<span class="chip" style="margin-left:6px">${n}</span>` : "";
+  } catch {}
+}
 async function drawReplies(){
   let docs;
-  try { docs = (await db.collection("replies").orderBy("createdAt", "desc").limit(500).get()).docs; }
+  try { docs = (await db.collection("replies").orderBy("createdAt", "desc").limit(500).get()).docs; await migrateReplies(docs); docs = (await db.collection("replies").orderBy("createdAt", "desc").limit(500).get()).docs; }
   catch { if (tab === "replies") content.innerHTML = `<p class="hint err">Replies couldn't be loaded.</p>`; return; }
   if (tab !== "replies") return;
   const tText = id => String(((S.thoughts && S.thoughts.items) || []).find(t => t.id === id)?.text || "(removed post)").slice(0,60);
-  content.innerHTML = docs.length ? `<p class="hint">${docs.length} ${docs.length === 1 ? "reply" : "replies"} from visitors. Removing one takes it off the website right away.</p>
-    <div class="scroll"><table class="tbl"><thead><tr><th>On</th><th>From</th><th>Reply</th><th>When</th><th></th></tr></thead><tbody>
-    ${docs.map(d => { const r = d.data(); return `<tr><td class="num" style="white-space:normal;max-width:180px">${esc(tText(r.thoughtId))}</td><td>${esc(r.name)}</td><td>${esc(r.body)}</td><td class="num">${esc(fmtWhen(r.createdAt))}</td>
-      <td><button class="btn danger sm" type="button" data-del-reply="${esc(d.id)}">Remove</button></td></tr>`; }).join("")}</tbody></table></div>`
-    : `<div class="empty">No replies yet. They'll show here when visitors reply to your Thoughts.</div>`;
+  const pending = docs.filter(d => d.data().approved === false), live = docs.filter(d => d.data().approved !== false);
+  const row = (d, isPending) => { const r = d.data(); return `<tr><td class="num" style="white-space:normal;max-width:180px">${esc(tText(r.thoughtId))}</td><td>${esc(r.name)}</td><td style="white-space:normal">${esc(r.body)}</td><td class="num">${esc(fmtWhen(r.createdAt))}</td>
+      <td><div class="row-btns" style="flex-wrap:nowrap">${isPending ? `<button class="btn sm" type="button" data-approve-reply="${esc(d.id)}">Approve</button>` : ""}<button class="btn danger sm" type="button" data-del-reply="${esc(d.id)}">${isPending ? "Delete" : "Remove"}</button></div></td></tr>`; };
+  const table = (list, p) => `<div class="scroll"><table class="tbl"><thead><tr><th>On</th><th>From</th><th>Reply</th><th>When</th><th></th></tr></thead><tbody>${list.map(d => row(d, p)).join("")}</tbody></table></div>`;
+  content.innerHTML = `<div class="notice"><strong>Replies wait for approval.</strong> <span class="hint" style="display:block;margin-top:4px">New replies from visitors only appear on the website after you approve them, so spam never reaches your page.</span></div>
+    <h3 class="group-title">Waiting for approval ${pending.length ? `<span class="chip">${pending.length}</span>` : ""}</h3>
+    ${pending.length ? `<div class="row-btns" style="margin-bottom:10px"><button class="btn ghost sm" type="button" data-approve-all>Approve all ${pending.length}</button></div>${table(pending, true)}` : `<p class="hint">Nothing waiting. 🎉</p>`}
+    <h3 class="group-title">On the website</h3>
+    ${live.length ? table(live, false) : `<p class="hint">No approved replies yet.</p>`}`;
+  refreshReplyBadge();
 }
+content.addEventListener("click", async e => {
+  const one = e.target.closest("[data-approve-reply]"), all = e.target.closest("[data-approve-all]"); if (!one && !all) return;
+  (one || all).disabled = true;
+  try {
+    if (one) await db.collection("replies").doc(one.dataset.approveReply).update({approved: true});
+    else { const docs = (await db.collection("replies").where("approved", "==", false).get()).docs; const b = db.batch(); docs.forEach(d => b.update(db.collection("replies").doc(d.id), {approved: true})); await b.commit(); }
+    setStatus(one ? "Reply approved. It's on the website now." : "All replies approved.", "okc"); drawReplies();
+  } catch { setStatus("That didn't save. Make sure the latest database rules are published.", "err"); (one || all).disabled = false; }
+});
 /* ---------------- subscribers ---------------- */
 let SUBS = [];
 async function drawSubscribers(){
@@ -867,7 +922,7 @@ function paintMe(){
 }
 document.addEventListener("click", e => { if (e.target.closest("[data-open-profile]")) { e.preventDefault(); $("side").classList.remove("open"); window.__ADMIN.goto("account"); } });
 function drawAccount(){
-  setTimeout(() => { const s = $("me-avatar"); if (s) { s.innerHTML = avatarHTML({name: myName, email: me.email, photo: myPhoto}, 84); loadMedia({p: myPhoto}).then(() => { const i = s.querySelector("img"); if (i) i.src = imgSrc(myPhoto); }); } if (window.WS) { WS.drawSummary(); WS.drawNoticeBanner(); } drawApprovals(); }, 0);
+  setTimeout(() => { const s = $("me-avatar"); if (s) { s.innerHTML = avatarHTML({name: myName, email: me.email, photo: myPhoto}, 84); loadMedia({p: myPhoto}).then(() => { const i = s.querySelector("img"); if (i) i.src = imgSrc(myPhoto); }); } if (window.WS) { WS.drawSummary(); WS.drawNoticeBanner(); WS.drawSetup(); } drawApprovals(); }, 0);
   const first = (myName || "").split(" ")[0];
   const wsHave = WS_PERMS.filter(([k]) => can(k)).map(([,l]) => l), siteHave = PERM_LABELS.filter(([k]) => can(k)).map(([,l]) => l);
   const chips = l => l.map(x => `<span class="chip muted">${esc(x)}</span>`).join(" ");
@@ -883,6 +938,7 @@ function drawAccount(){
     </section>
     <p style="margin:0 0 10px"><button class="btn ghost sm" type="button" data-start-tour>🧭 Take the tour</button></p>
     <p class="hint" style="max-width:640px">This is your home in the admin. It shows what's waiting for you and what you have access to. Use the menu to get to your work.</p>
+    <div id="me-setup"></div>
     <div id="me-notice"></div>
     <div id="me-approvals"></div>
     <div id="me-summary"></div>

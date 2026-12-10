@@ -100,17 +100,19 @@ service cloud.firestore {
     }
 
     // Replies to Thoughts: anyone can post, staff can remove.
+    // Replies to Thoughts: anyone can post, but new replies start hidden (approved: false).
+    // Only approved replies are public; people with Replies access approve or remove them.
     match /replies/{id} {
-      allow read: if true;
-      allow create: if request.resource.data.keys().hasOnly(['thoughtId', 'name', 'body', 'createdAt'])
+      allow read: if resource.data.approved == true || canDo('replies');
+      allow create: if request.resource.data.keys().hasOnly(['thoughtId', 'name', 'body', 'approved', 'createdAt'])
+        && request.resource.data.approved == false
         && request.resource.data.thoughtId is string && request.resource.data.thoughtId.size() > 0 && request.resource.data.thoughtId.size() <= 40
         && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
         && request.resource.data.body is string && request.resource.data.body.size() > 0 && request.resource.data.body.size() <= 500
         && request.resource.data.createdAt == request.time;
+      allow update: if canDo('replies') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['approved']);
       allow delete: if canDo('replies');
     }
-
-    // Newsletter subscribers: anyone can join (one entry per email), staff can view/remove.
     match /subscribers/{email} {
       allow create: if request.resource.data.keys().hasOnly(['email', 'name', 'frequency', 'createdAt'])
         && request.resource.data.email == email
