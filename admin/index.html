@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <link rel="manifest" href="/admin/manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -471,6 +471,28 @@ body.touring{overflow:hidden}
 .tm-mail{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tm .row-btns{justify-content:center;flex-wrap:wrap}
 .tm-cat{color:var(--gold);font-weight:700;font-size:13px;letter-spacing:.06em}
+
+/* iPhone / installed app polish */
+@media (max-width:820px){
+  .top{position:sticky;top:0;z-index:15;background:var(--bar);padding-top:calc(env(safe-area-inset-top) + 10px);padding-bottom:10px;gap:8px;padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
+  .top > div:first-child{min-width:0;flex:1}
+  .top h2{font-size:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .top-right{gap:6px;flex:none}
+  .top .tour-btn,.top .bell,.top .top-search,.top .me-bubble{width:32px;height:32px}
+  body.has-bar .menu-btn{display:none}
+  .side{padding-top:calc(env(safe-area-inset-top) + 16px);height:100dvh}
+  .ws-modal{padding-top:calc(env(safe-area-inset-top) + 16px)}
+  input,select,textarea{font-size:16px !important}
+  .chat{height:calc(100dvh - 160px)}
+  body.has-bar .chat{height:calc(100dvh - 150px - 76px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+  .site-cards{gap:8px}
+  .site-card{grid-template-columns:40px 1fr;column-gap:14px;row-gap:2px;padding:12px 14px;align-items:center}
+  .site-card .sc-ic{grid-row:span 2;width:36px;height:36px;font-size:15px}
+  .site-card strong{font-size:18px}
+  .site-card .hint{font-size:13px;line-height:1.35}
+  .site-card .chip{grid-column:2}
+  html,body{overscroll-behavior-y:none;-webkit-tap-highlight-color:transparent}
+}
 </style>
 <script>try { if (localStorage.getItem("admin-theme") === "light") document.documentElement.dataset.theme = "light"; } catch {}</script>
 </head>
