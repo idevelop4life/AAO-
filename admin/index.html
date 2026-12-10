@@ -379,6 +379,9 @@ body.touring{overflow:hidden}
   body.has-bar .menu-btn{display:none}
   body.has-bar .mainp{padding-bottom:76px}
   body.has-bar .savebar{bottom:70px}
+  body.has-bar .chat{height:calc(100vh - 160px - 76px - env(safe-area-inset-bottom))}
+  body.has-bar .cd-wins{bottom:calc(80px + env(safe-area-inset-bottom))}
+  #chat-dock:has(.cd-win:not(.min)) .cd-launch{display:none}
 }
 .stats-card{border:1px solid var(--line);background:var(--panel);padding:16px 18px;display:grid;gap:12px;max-width:640px;margin:0 0 14px}
 .stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
