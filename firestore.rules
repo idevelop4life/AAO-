@@ -43,6 +43,19 @@ service cloud.firestore {
       allow create: if isStaff() && request.resource.data.by == request.auth.uid && request.resource.data.data is map;
       allow delete: if isSuper();
     }
+    // Click counts from the public website: monthly totals only, each visit can only add 1 to one counter.
+    function clickKeys() { return ['hero_main', 'hero_second', 'instagram', 'tiktok', 'x', 'linkedin', 'youtube', 'social_other', 'enterprise', 'project', 'subscribed']; }
+    match /stats/{id} {
+      allow read: if isStaff();
+      allow create: if id.matches('clicks-[0-9]{4}-[0-9]{2}')
+        && request.resource.data.keys().size() == 1 && request.resource.data.keys().hasOnly(clickKeys())
+        && request.resource.data[request.resource.data.keys()[0]] == 1;
+      allow update: if id.matches('clicks-[0-9]{4}-[0-9]{2}')
+        && request.resource.data.diff(resource.data).affectedKeys().size() == 1
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(clickKeys())
+        && request.resource.data[request.resource.data.diff(resource.data).affectedKeys().toList()[0]]
+           == resource.data.get(request.resource.data.diff(resource.data).affectedKeys().toList()[0], 0) + 1;
+    }
     match /media/{id} {
       allow read: if true;
       allow create: if isStaff()

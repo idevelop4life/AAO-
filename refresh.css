@@ -1,6 +1,5 @@
-/* ============ Proposed refresh (preview only) ============
-   Turned on with ?look=new in the address. Same black & gold, same photos.
-   Nothing here changes the live site until it's approved. */
+/* ============ Refreshed look (live) ============
+   On by default. Add ?look=old to the address to see the previous look. Same black & gold, same photos. */
 
 /* 1. Readability: brighter secondary gold and grey */
 html.v2:not([data-theme="light"]){ --gold-soft:#c9a961; --muted:#b9b1a2; --tone:#100e0b; }

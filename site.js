@@ -38,7 +38,7 @@ const PLATFORM_NAMES = {instagram:"Instagram", tiktok:"TikTok", x:"X", linkedin:
 function socialsHTML(withHandle){
   return arr(S.socials).filter(s => s && s.url).map(s => {
     const name = PLATFORM_NAMES[s.platform] || "Link";
-    return `<li><a href="${esc(safeUrl(s.url))}" rel="me noopener" target="_blank" aria-label="${esc(name)} ${esc(s.handle)}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[s.platform] || ICONS.website}</svg>${esc(name)}${withHandle && s.handle ? ` <span class="h">${esc(s.handle)}</span>` : ""}</a></li>`;
+    return `<li><a data-track="${esc(["instagram","tiktok","x","linkedin","youtube"].includes(s.platform) ? s.platform : "social_other")}" href="${esc(safeUrl(s.url))}" rel="me noopener" target="_blank" aria-label="${esc(name)} ${esc(s.handle)}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[s.platform] || ICONS.website}</svg>${esc(name)}${withHandle && s.handle ? ` <span class="h">${esc(s.handle)}</span>` : ""}</a></li>`;
   }).join("");
 }
 function nameHTML(n){
@@ -69,19 +69,19 @@ function render(){
     [P.cta2Text ?? "Get the weekly quote", P.cta2Link ?? (on.subscribe ? "#subscribe" : ""), "btn ghost"]
   ].filter(([t, l]) => t && l);
   const ctaHTML = ctas.length ? `<div class="hero-ctas">${ctas.map(([t, l, c]) => { const ext = !String(l).startsWith("#");
-    return `<a class="${c}" href="${esc(ext ? safeUrl(l) : l)}"${ext ? ` target="_blank" rel="noopener"` : ""}>${esc(t)}</a>`; }).join("")}</div>` : "";
+    return `<a class="${c}" data-track="${c === "btn" ? "hero_main" : "hero_second"}" href="${esc(ext ? safeUrl(l) : l)}"${ext ? ` target="_blank" rel="noopener"` : ""}>${esc(t)}</a>`; }).join("")}</div>` : "";
   let h = `<section class="hero"><div class="wrap"><div class="hero-text">
     <p class="kicker">${esc(P.kicker)}</p><h1>${nameHTML(P.name)}</h1>
     <p class="lede">${esc(P.tagline)}</p>${ctaHTML}
     <ul class="socials" aria-label="Social links">${socialsHTML(true)}</ul></div>
     ${vidSrc(P.video) ? `<figure class="portrait has-video"><video src="${esc(vidSrc(P.video) + clipFrag(P))}" ${clipData(P)} ${cover(P, P.photo) ? `poster="${esc(cover(P, P.photo))}"` : ""} ${NO_MOTION ? "controls" : "autoplay"} muted loop playsinline preload="metadata" aria-label="${esc(P.photoAlt || "Video of " + plain(P.name))}"></video>${NO_MOTION ? "" : `<button class="sound" type="button" data-sound aria-pressed="false">Sound on</button>`}</figure>`
-      : imgSrc(P.photo) ? `<figure class="portrait"><img src="${esc(imgSrc(P.photo))}" alt="${esc(P.photoAlt)}"></figure>` : ""}
+      : imgSrc(P.photo) ? `<figure class="portrait"><img src="${esc(imgSrc(P.photo))}" alt="${esc(P.photoAlt)}" fetchpriority="high" decoding="async"></figure>` : ""}
   </div></section>`;
 
   if (on.about && S.about){ const A = S.about; h += `<section class="block" id="about"><div class="wrap">
     <div class="sec-head"><span class="label">About</span><h2>${esc(A.heading)}</h2></div>
     <div class="about${imgSrc(A.photo) ? "" : " solo indent"}">
-      ${imgSrc(A.photo) ? `<figure class="cutout"><img src="${esc(imgSrc(A.photo))}" alt="${esc(A.photoAlt)}" loading="lazy"></figure>` : ""}
+      ${imgSrc(A.photo) ? `<figure class="cutout"><img src="${esc(imgSrc(A.photo))}" alt="${esc(A.photoAlt)}" loading="lazy" decoding="async"></figure>` : ""}
       <div>${A.lead ? `<p class="big">${esc(A.lead)}</p>` : ""}${arr(A.paragraphs).filter(Boolean).map(p => `<p>${esc(p)}</p>`).join("")}
       ${arr(A.facts).length ? `<dl class="facts">${arr(A.facts).map(f => `<div><dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd></div>`).join("")}</dl>` : ""}</div>
     </div></div></section>`; }
@@ -91,8 +91,8 @@ function render(){
     ${(() => { const all = arr(B.items), shown = all.filter(v => v.featured || v.link), rest = all.filter(v => !v.featured && !v.link);
       const soon = d => !d || /coming soon|more details/i.test(d);
       return `<div class="ventures${shown.length < 3 ? " few" : ""}">${shown.map(v => v.featured
-      ? `<article class="venture lead"><div><span class="st">${esc(v.status)}</span><h3>${gold(v.name)}</h3></div><div><p>${esc(v.description)}</p>${v.link ? `<div class="cta-row">${v.ctaText ? `<a class="btn" href="${esc(safeUrl(v.link))}" target="_blank" rel="noopener">${esc(v.ctaText)}</a>` : ""}<a href="${esc(safeUrl(v.link))}" target="_blank" rel="noopener">${esc(linkText(v.link))} →</a></div>` : ""}</div></article>`
-      : `<article class="venture"><span class="st">${esc(v.status)}</span><h3>${gold(v.name)}</h3><p>${esc(v.description)}</p>${v.link ? `<a href="${esc(safeUrl(v.link))}" target="_blank" rel="noopener">${esc(linkText(v.link))} →</a>` : ""}</article>`).join("")}</div>
+      ? `<article class="venture lead"><div><span class="st">${esc(v.status)}</span><h3>${gold(v.name)}</h3></div><div><p>${esc(v.description)}</p>${v.link ? `<div class="cta-row">${v.ctaText ? `<a class="btn" data-track="enterprise" href="${esc(safeUrl(v.link))}" target="_blank" rel="noopener">${esc(v.ctaText)}</a>` : ""}<a data-track="enterprise" href="${esc(safeUrl(v.link))}" target="_blank" rel="noopener">${esc(linkText(v.link))} →</a></div>` : ""}</div></article>`
+      : `<article class="venture"><span class="st">${esc(v.status)}</span><h3>${gold(v.name)}</h3><p>${esc(v.description)}</p>${v.link ? `<a data-track="project" href="${esc(safeUrl(v.link))}" target="_blank" rel="noopener">${esc(linkText(v.link))} →</a>` : ""}</article>`).join("")}</div>
       ${rest.length ? `<div class="works"><p class="works-h">Also in the works</p><ul>${rest.map(v => `<li><strong>${gold(v.name)}</strong>${v.status ? ` <span class="st">${esc(v.status)}</span>` : ""}${soon(v.description) ? "" : `<span class="wd">${esc(v.description)}</span>`}</li>`).join("")}</ul></div>` : ""}`; })()}
     </div></section>`; }
 
@@ -104,7 +104,7 @@ function render(){
   if (on.gallery && S.gallery){ const G = S.gallery, pics = arr(G.items).map((g,i) => [g,i]).filter(([g]) => imgSrc(g.src) || vidSrc(g.video));
     h += `<section class="block" id="gallery"><div class="wrap">
     <div class="sec-head"><span class="label">Gallery</span><h2>${esc(G.heading)}</h2></div>
-    ${pics.length ? `<div class="gallery">${pics.map(([g,i]) => `<figure><button type="button" class="ph${vidSrc(g.video) ? " is-video" : ""}" data-photo="${i}" aria-label="${vidSrc(g.video) ? "Play video" : "Open photo"}${g.caption ? ": " + esc(g.caption) : ""}">${cover(g, g.src) ? `<img src="${esc(cover(g, g.src))}" alt="${esc(g.caption)}" loading="lazy">` : `<video src="${esc(vidSrc(g.video))}#t=${(+g.videoStart || 0) + 0.1}" muted playsinline preload="metadata" aria-hidden="true"></video>`}${vidSrc(g.video) ? `<span class="play" aria-hidden="true"></span>` : ""}</button>${g.caption ? `<figcaption>${esc(g.caption)}</figcaption>` : ""}</figure>`).join("")}</div>`
+    ${pics.length ? `<div class="gallery">${pics.map(([g,i]) => `<figure><button type="button" class="ph${vidSrc(g.video) ? " is-video" : ""}" data-photo="${i}" aria-label="${vidSrc(g.video) ? "Play video" : "Open photo"}${g.caption ? ": " + esc(g.caption) : ""}">${cover(g, g.src) ? `<img src="${esc(cover(g, g.src))}" alt="${esc(g.caption)}" loading="lazy" decoding="async">` : `<video src="${esc(vidSrc(g.video))}#t=${(+g.videoStart || 0) + 0.1}" muted playsinline preload="metadata" aria-hidden="true"></video>`}${vidSrc(g.video) ? `<span class="play" aria-hidden="true"></span>` : ""}</button>${g.caption ? `<figcaption>${esc(g.caption)}</figcaption>` : ""}</figure>`).join("")}</div>`
       : `<p class="hint indent">Photos coming soon.</p>`}
     </div></section>`; }
 
@@ -167,7 +167,6 @@ function render(){
 /* Proposed look: gentle reveal as sections scroll into view (only with ?look=new) */
 function setupReveal(){
   if (!document.documentElement.classList.contains("v2")) return;
-  if (!document.querySelector(".v2-tag")) { const t = document.createElement("a"); t.className = "v2-tag"; t.href = location.pathname; t.textContent = "Proposed look · see current"; document.body.appendChild(t); }
   if (!("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), {rootMargin: "0px 0px -8% 0px"});
   document.querySelectorAll("#top .sec-head, #top .venture, #top .works, #top .interest, #top .gallery figure, #top .thought, #top .post, #top .quote blockquote, #top .signup, #top .about > div").forEach((el, i) => { el.classList.add("rv"); el.style.transitionDelay = (i % 3) * 70 + "ms"; io.observe(el); });
@@ -264,7 +263,7 @@ main.addEventListener("submit", async e => {
       try { await fb.collection("subscribers").doc(em).set({email: em, name: name.slice(0,80), frequency, createdAt: firebase.firestore.FieldValue.serverTimestamp()}); }
       catch (err) { if (err && err.code !== "permission-denied") throw err; /* already subscribed */ }
     }
-    msg.textContent = "You're on the list. Thank you!"; e.target.reset();
+    msg.textContent = "You're on the list. Thank you!"; e.target.reset(); track("subscribed");
   } catch { msg.textContent = "That didn't go through. Please try again in a moment."; }
   finally { btn.disabled = false; }
 });
@@ -346,3 +345,15 @@ if (fb) {
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !sheet.hidden) set(false); });
   window.addEventListener("resize", () => { if (window.innerWidth > 560 && !sheet.hidden) set(false); });
 })();
+
+
+/* Click counts: how many visitors click the main buttons, socials and project links, and how many subscribe.
+   Stored as simple monthly totals (no personal data); super admins see them on My overview. */
+function track(k){
+  try {
+    if (!window.firebase || !firebase.firestore || new URLSearchParams(location.search).get("preview") === "1") return;
+    const m = new Date().toISOString().slice(0, 7);
+    firebase.firestore().collection("stats").doc("clicks-" + m).set({[k]: firebase.firestore.FieldValue.increment(1)}, {merge: true}).catch(() => {});
+  } catch {}
+}
+document.addEventListener("click", e => { const a = e.target.closest("[data-track]"); if (a) track(a.dataset.track); });

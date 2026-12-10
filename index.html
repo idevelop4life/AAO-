@@ -163,6 +163,8 @@ section.block{padding:clamp(64px,9vw,112px) 0;border-top:1px solid var(--line)}
 .works li strong{font-family:var(--display);font-weight:500;font-size:19px}
 .works li .st{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold-soft)}
 .works li .wd{flex-basis:100%;color:var(--muted);font-size:15px}
+.skip{position:absolute;left:12px;top:-60px;z-index:50;background:var(--gold-fill);color:var(--on-gold);padding:10px 14px;font-weight:700}
+.skip:focus{top:12px}
 .preview-bar{position:sticky;top:0;z-index:20;background:var(--gold);color:var(--ink);text-align:center;padding:10px 16px;font-size:14px}
 .preview-bar button{margin-left:10px;background:var(--ink);color:var(--gold);border:0;padding:6px 12px;cursor:pointer;font:inherit;font-weight:700}
 .fine{margin:4px 0 0;font-size:13px;color:var(--muted)}.fine a{color:var(--muted);text-decoration:underline}
@@ -324,10 +326,11 @@ header.top .right{display:flex;align-items:center;gap:clamp(14px,2.4vw,28px)}
 :root[data-theme="light"] .btn.ghost{color:var(--text);border-color:var(--gold-soft)}
 </style>
 <link rel="stylesheet" href="/refresh.css">
-<script>try{if(new URLSearchParams(location.search).get("look")==="new")document.documentElement.classList.add("v2")}catch(e){}</script>
+<script>/* refreshed look is now the default; add ?look=old to see the previous one */try{if(new URLSearchParams(location.search).get("look")!=="old")document.documentElement.classList.add("v2")}catch(e){document.documentElement.classList.add("v2")}</script>
 <script>try { if (localStorage.getItem("site-theme") === "light") document.documentElement.dataset.theme = "light"; } catch {}</script>
 </head>
 <body>
+<a class="skip" href="#top">Skip to content</a>
 
 <header class="top">
   <div class="wrap">

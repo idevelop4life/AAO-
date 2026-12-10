@@ -604,6 +604,22 @@ $("preview").addEventListener("click", previewSite);
 $("discard").addEventListener("click", () => { if (!dirty) return; S = structuredClone(SAVED); dirty = false; draw(); setStatus("Changes discarded."); });
 window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
 
+/* ---------------- Website clicks (super admins, on My overview) ---------------- */
+const CLICK_LABELS = [["hero_main", "“Work with me” button"], ["hero_second", "“Get the weekly quote” button"], ["subscribed", "New subscribers"],
+  ["enterprise", "Agunwami Enterprises link"], ["project", "Other project links"], ["instagram", "Instagram"], ["tiktok", "TikTok"], ["x", "X"]];
+async function drawStats(){
+  const box = $("me-stats"); if (!box) return;
+  const now = new Date(), ym = d => d.toISOString().slice(0, 7), last = new Date(now.getFullYear(), now.getMonth() - 1, 15);
+  let cur = {}, prev = {};
+  try { const [a, b] = await Promise.all([db.collection("stats").doc("clicks-" + ym(now)).get(), db.collection("stats").doc("clicks-" + ym(last)).get()]); cur = a.exists ? a.data() : {}; prev = b.exists ? b.data() : {}; }
+  catch { box.innerHTML = ""; return; }
+  const total = Object.values(cur).reduce((n, v) => n + (+v || 0), 0);
+  box.innerHTML = `<section class="stats-card"><div class="setup-head"><h3 class="group-title" style="margin:0">Website this month</h3><span class="hint">${now.toLocaleDateString("en-US", {month: "long"})}</span></div>
+    ${total ? `<div class="stats-grid">${CLICK_LABELS.map(([k, l]) => `<div><strong>${+cur[k] || 0}</strong><span class="hint">${esc(l)}</span>${prev[k] ? `<span class="hint sm">last month ${prev[k]}</span>` : ""}</div>`).join("")}</div>`
+      : `<p class="hint" style="margin:0">No clicks counted yet this month. Counts appear as visitors use your buttons and links.</p>`}
+    <p class="hint" style="margin:0">Visits, countries and devices: Vercel → your project → Analytics.</p></section>`;
+}
+
 /* ---------------- "Edit the website": one page with a card per section ---------------- */
 const SITE_CARDS = {profile: ["✦", "Your name, tagline, photo and the buttons under it"], socials: ["@", "Instagram, TikTok and X links"], about: ["✎", "Your story and quick facts"],
   building: ["◆", "Agunwami Enterprises and your projects"], interests: ["✧", "What keeps you curious"], gallery: ["▣", "Photos and videos"], thoughts: ["❝", "Short posts, with video and Post to X"],
@@ -922,7 +938,7 @@ function paintMe(){
 }
 document.addEventListener("click", e => { if (e.target.closest("[data-open-profile]")) { e.preventDefault(); $("side").classList.remove("open"); window.__ADMIN.goto("account"); } });
 function drawAccount(){
-  setTimeout(() => { const s = $("me-avatar"); if (s) { s.innerHTML = avatarHTML({name: myName, email: me.email, photo: myPhoto}, 84); loadMedia({p: myPhoto}).then(() => { const i = s.querySelector("img"); if (i) i.src = imgSrc(myPhoto); }); } if (window.WS) { WS.drawSummary(); WS.drawNoticeBanner(); WS.drawSetup(); } if (window.APP) APP.drawPush(); drawApprovals(); }, 0);
+  setTimeout(() => { const s = $("me-avatar"); if (s) { s.innerHTML = avatarHTML({name: myName, email: me.email, photo: myPhoto}, 84); loadMedia({p: myPhoto}).then(() => { const i = s.querySelector("img"); if (i) i.src = imgSrc(myPhoto); }); } if (window.WS) { WS.drawSummary(); WS.drawNoticeBanner(); WS.drawSetup(); } if (window.APP) APP.drawPush(); drawStats(); drawApprovals(); }, 0);
   const first = (myName || "").split(" ")[0];
   const wsHave = WS_PERMS.filter(([k]) => can(k)).map(([,l]) => l), siteHave = PERM_LABELS.filter(([k]) => can(k)).map(([,l]) => l);
   const chips = l => l.map(x => `<span class="chip muted">${esc(x)}</span>`).join(" ");
@@ -938,6 +954,7 @@ function drawAccount(){
     </section>
     <p style="margin:0 0 10px"><button class="btn ghost sm" type="button" data-start-tour>🧭 Take the tour</button></p>
     <p class="hint" style="max-width:640px">This is your home in the admin. It shows what's waiting for you and what you have access to. Use the menu to get to your work.</p>
+    ${role === "super_admin" ? `<div id="me-stats"></div>` : ""}
     <div id="me-setup"></div>
     <div id="me-notice"></div>
     <div id="me-approvals"></div>
