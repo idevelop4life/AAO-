@@ -323,6 +323,8 @@ header.top .right{display:flex;align-items:center;gap:clamp(14px,2.4vw,28px)}
 :root[data-theme="light"] .reader{background:var(--overlay) url(/tiger.svg) repeat}
 :root[data-theme="light"] .btn.ghost{color:var(--text);border-color:var(--gold-soft)}
 </style>
+<link rel="stylesheet" href="/refresh.css">
+<script>try{if(new URLSearchParams(location.search).get("look")==="new")document.documentElement.classList.add("v2")}catch(e){}</script>
 <script>try { if (localStorage.getItem("site-theme") === "light") document.documentElement.dataset.theme = "light"; } catch {}</script>
 </head>
 <body>
@@ -343,7 +345,7 @@ header.top .right{display:flex;align-items:center;gap:clamp(14px,2.4vw,28px)}
 
 <footer>
   <div class="wrap">
-    <div><a class="mark" href="#top">A·A·O</a><p id="foot-line"></p></div>
+    <div><img class="foot-tiger" src="/favicon.svg" alt="" width="56" height="56"><a class="mark" href="#top">A·A·O</a><p id="foot-line"></p></div>
     <ul class="socials" id="foot-socials" aria-label="Social links"></ul>
     <p class="foot-links"><a href="/privacy">Privacy</a></p>
   </div>

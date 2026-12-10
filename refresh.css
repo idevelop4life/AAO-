@@ -1,0 +1,54 @@
+/* ============ Proposed refresh (preview only) ============
+   Turned on with ?look=new in the address. Same black & gold, same photos.
+   Nothing here changes the live site until it's approved. */
+
+/* 1. Readability: brighter secondary gold and grey */
+html.v2:not([data-theme="light"]){ --gold-soft:#c9a961; --muted:#b9b1a2; --tone:#100e0b; }
+html.v2[data-theme="light"]{ --tone:#d7bf88; }
+
+/* 2. Rhythm: alternate section tones + editorial numbering */
+html.v2 main{counter-reset:sec}
+html.v2 main > section.block:nth-of-type(even){background:var(--tone)}
+html.v2 section.block .sec-head .label::before{counter-increment:sec;content:counter(sec, decimal-leading-zero) "  /  ";color:var(--muted);letter-spacing:.12em}
+html.v2 section.block{border-top:0}
+html.v2 .sec-head h2{font-size:clamp(34px,4.4vw,54px)}
+
+/* 3. The quote becomes a full gold band */
+html.v2 .quote{background:var(--gold-fill);color:var(--on-gold);border:0}
+html.v2 .quote .sec-head .label{color:var(--on-gold);opacity:.75}
+html.v2 .quote blockquote{color:var(--on-gold);font-size:clamp(32px,4.6vw,58px);max-width:22ch}
+html.v2 .quote blockquote::before{color:var(--on-gold);opacity:.55}
+html.v2 .quote .by{color:var(--on-gold);opacity:.75}
+
+/* 4. Typography: the fashion serif only at large sizes; small titles in the clean sans */
+html.v2 .venture:not(.lead) h3,html.v2 .post h3,html.v2 .works li strong{font-family:var(--body);font-weight:700;font-size:20px;letter-spacing:-.005em}
+html.v2 .venture:not(.lead) h3 em,html.v2 .works li strong em{font-style:normal}
+html.v2 .venture .st,html.v2 .post .meta,html.v2 .works li .st{color:var(--gold-soft)}
+html.v2 .hero p.lede{color:var(--text);opacity:.82}
+
+/* 5. Hero: a touch more presence */
+html.v2 .portrait{box-shadow:0 30px 80px rgba(0,0,0,.45),0 0 0 1px var(--gold-soft)}
+html.v2 .hero{position:relative}
+html.v2 .hero::after{content:"";position:absolute;left:50%;bottom:0;width:min(1120px,92vw);height:1px;transform:translateX(-50%);background:linear-gradient(90deg,transparent,var(--gold-soft),transparent)}
+
+/* 6. Cards and photos respond to the cursor */
+html.v2 .venture{transition:background .25s,box-shadow .25s}
+html.v2 .venture:hover{box-shadow:inset 0 0 0 1px var(--gold-soft)}
+html.v2 .gallery .ph{overflow:hidden}
+html.v2 .gallery .ph img{transition:transform .6s cubic-bezier(.2,.7,.2,1),border-color .2s}
+html.v2 .gallery .ph:hover img{transform:scale(1.035)}
+html.v2 .btn{transition:transform .15s,box-shadow .2s,background .2s,color .2s}
+html.v2 .btn:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(212,175,90,.18)}
+
+/* 7. The tiger signs off the page */
+html.v2 .foot-tiger{display:block}
+.foot-tiger{display:none;width:56px;height:56px;border-radius:50%;border:2px solid var(--gold);margin-bottom:14px}
+
+/* 8. Gentle reveal as you scroll (skipped for people who turn off motion) */
+@media (prefers-reduced-motion: no-preference){
+  html.v2 .rv{opacity:0;transform:translateY(22px);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.7,.2,1)}
+  html.v2 .rv.in{opacity:1;transform:none}
+}
+
+/* 9. Small "Proposed look" tag so it's clear this is a preview */
+.v2-tag{position:fixed;left:16px;bottom:16px;z-index:30;background:var(--gold-fill);color:var(--on-gold);font:700 12px/1 var(--body);letter-spacing:.14em;text-transform:uppercase;padding:10px 14px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.4)}

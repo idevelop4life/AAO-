@@ -162,6 +162,15 @@ function render(){
   document.getElementById("foot-line").textContent = `© ${new Date().getFullYear()} ${plain(P.name)} · ${(P.kicker || "").split("·")[0].trim()}`;
   document.getElementById("foot-socials").innerHTML = socialsHTML(false);
   renderReplies();
+  setupReveal();
+}
+/* Proposed look: gentle reveal as sections scroll into view (only with ?look=new) */
+function setupReveal(){
+  if (!document.documentElement.classList.contains("v2")) return;
+  if (!document.querySelector(".v2-tag")) { const t = document.createElement("a"); t.className = "v2-tag"; t.href = location.pathname; t.textContent = "Proposed look · see current"; document.body.appendChild(t); }
+  if (!("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), {rootMargin: "0px 0px -8% 0px"});
+  document.querySelectorAll("#top .sec-head, #top .venture, #top .works, #top .interest, #top .gallery figure, #top .thought, #top .post, #top .quote blockquote, #top .signup, #top .about > div").forEach((el, i) => { el.classList.add("rv"); el.style.transitionDelay = (i % 3) * 70 + "ms"; io.observe(el); });
 }
 
 /* reader / lightbox */
