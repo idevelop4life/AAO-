@@ -75,3 +75,12 @@ Needs Vercel environment variables: `CRON_SECRET` (any long random text), `GMAIL
 
 ## Storage rules
 Task attachments live under `workspace/tasks/` and need the latest `storage.rules` published.
+
+## Phone notifications and the app
+The admin installs as an app (manifest + admin/sw.js). Each person turns notifications on per device under My overview.
+To switch them on for the team: Firebase > Project settings > Cloud Messaging > Web Push certificates > Generate key pair,
+put the public key in config.js (vapidKey), and make sure FIREBASE_SERVICE_ACCOUNT is set in Vercel.
+iPhone/iPad: works after "Add to Home Screen" (iOS 16.4+).
+
+## Visitor stats
+Vercel Web Analytics: Vercel > project > Analytics > Enable. No cookies.

@@ -88,6 +88,12 @@ service cloud.firestore {
       // Super admins can remove other people's access records (never their own).
       // Removed people go back to "waiting for approval" if they sign in again.
       allow delete: if isSuper() && request.auth.uid != uid;
+
+      // Devices this person turned phone notifications on for (only they can see or change them)
+      match /pushTokens/{tid} {
+        allow read, delete: if signedIn() && request.auth.uid == uid;
+        allow create, update: if signedIn() && request.auth.uid == uid && request.resource.data.token is string && request.resource.data.token.size() < 1000;
+      }
     }
 
     // Marks that the first super admin has been created.

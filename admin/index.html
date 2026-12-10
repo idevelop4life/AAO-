@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="/admin/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="A·A·O">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -362,6 +367,20 @@ body.touring{overflow:hidden}
 .setup ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .setup li{display:flex;gap:10px;align-items:center}.setup li.ok{color:var(--muted);text-decoration:line-through}
 .setup li span[aria-hidden]{width:18px;color:var(--gold)}
+/* app: bottom bar on phones + notifications card */
+#app-bar{display:none}
+@media (max-width:700px){
+  #app-bar:not([hidden]){display:grid;grid-auto-flow:column;grid-auto-columns:1fr;position:fixed;left:0;right:0;bottom:0;z-index:55;background:var(--bar,#0b0a08);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  #app-bar button{position:relative;display:grid;justify-items:center;gap:3px;background:none;border:0;color:var(--muted);font:inherit;font-size:11px;letter-spacing:.04em;padding:6px 0;cursor:pointer}
+  #app-bar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  #app-bar button[aria-current="page"]{color:var(--gold)}
+  #app-bar .bar-badge{position:absolute;top:0;left:56%;font-style:normal}
+  #app-bar .bar-badge .chip{font-size:10px;padding:0 5px;line-height:16px;background:#d9534f;color:#fff;border-color:#d9534f}
+  body.has-bar .menu-btn{display:none}
+  body.has-bar .mainp{padding-bottom:76px}
+  body.has-bar .savebar{bottom:70px}
+}
+.push-card{border:1px solid var(--line);background:var(--panel);padding:16px 18px;display:grid;gap:10px;max-width:640px;margin-top:18px}
 .invite-list{display:grid;gap:6px;max-height:240px;overflow:auto}
 .inv{display:flex;gap:10px;align-items:center;padding:6px 8px;border:1px solid var(--line);cursor:pointer;min-width:0}
 .inv input{flex:none}
@@ -509,8 +528,10 @@ body.touring{overflow:hidden}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 <script src="/admin/admin.js"></script>
 <script src="/admin/workspace.js"></script>
 <script src="/admin/tour.js"></script>
+<script src="/admin/app.js"></script>
 </body>
 </html>

@@ -922,7 +922,7 @@ function paintMe(){
 }
 document.addEventListener("click", e => { if (e.target.closest("[data-open-profile]")) { e.preventDefault(); $("side").classList.remove("open"); window.__ADMIN.goto("account"); } });
 function drawAccount(){
-  setTimeout(() => { const s = $("me-avatar"); if (s) { s.innerHTML = avatarHTML({name: myName, email: me.email, photo: myPhoto}, 84); loadMedia({p: myPhoto}).then(() => { const i = s.querySelector("img"); if (i) i.src = imgSrc(myPhoto); }); } if (window.WS) { WS.drawSummary(); WS.drawNoticeBanner(); WS.drawSetup(); } drawApprovals(); }, 0);
+  setTimeout(() => { const s = $("me-avatar"); if (s) { s.innerHTML = avatarHTML({name: myName, email: me.email, photo: myPhoto}, 84); loadMedia({p: myPhoto}).then(() => { const i = s.querySelector("img"); if (i) i.src = imgSrc(myPhoto); }); } if (window.WS) { WS.drawSummary(); WS.drawNoticeBanner(); WS.drawSetup(); } if (window.APP) APP.drawPush(); drawApprovals(); }, 0);
   const first = (myName || "").split(" ")[0];
   const wsHave = WS_PERMS.filter(([k]) => can(k)).map(([,l]) => l), siteHave = PERM_LABELS.filter(([k]) => can(k)).map(([,l]) => l);
   const chips = l => l.map(x => `<span class="chip muted">${esc(x)}</span>`).join(" ");
@@ -959,6 +959,7 @@ function drawAccount(){
       <button class="btn" type="submit" style="justify-self:start">Save profile</button>
       <p class="hint" id="name-msg" role="status" aria-live="polite"></p>
     </form>
+    <div id="me-push"></div>
     <details class="me-security">
       <summary>Sign-in &amp; security <span class="hint">(optional)</span></summary>
       <form id="pw-form" style="display:grid;gap:14px;max-width:420px;margin-top:12px" novalidate>

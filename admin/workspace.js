@@ -73,13 +73,15 @@ function msg(t, err){ A.setStatus(t, err ? "err" : ""); const n = $("ws-note"); 
 async function notify(to, text, link){
   if (!to || to === uid()) return;
   try { await db.collection("notifications").doc(to).collection("items").add({text, link: link || null, from: uid(), read: false, createdAt: TS()}); } catch {}
-  emailNotify(to, text);
+  emailNotify(to, text, link);
 }
 /* Also email them (Gmail, via /api/notify). Quietly does nothing until email is set up in Vercel. */
-async function emailNotify(to, text){
+/* Email + phone notification through /api/notify. Chat messages go to phones only (email: false). */
+async function emailNotify(to, text, link, email = true){
   try {
+    const hash = link && link.tab ? [link.tab, link.id || link.channel || link.event || ""].filter(Boolean).join("/") : "";
     const token = await A.auth.currentUser.getIdToken();
-    await fetch("/api/notify", {method: "POST", headers: {"Content-Type": "application/json", Authorization: "Bearer " + token}, body: JSON.stringify({to, text})});
+    await fetch("/api/notify", {method: "POST", headers: {"Content-Type": "application/json", Authorization: "Bearer " + token}, body: JSON.stringify({to, text, hash, email})});
   } catch {}
 }
 async function resolvePhotos(){
@@ -665,6 +667,7 @@ function chatNotify(id, text){
     if (hasUnread || activeNow) return;
     db.collection("notifications").doc(m).collection("items")
       .add({text: line.slice(0, 300), link: {tab: "ws_chat", channel: id}, from: uid(), read: false, createdAt: TS()}).catch(() => {});
+    emailNotify(m, line, {tab: "ws_chat", channel: id}, false);
   });
 }
 async function openDM(other){
@@ -1005,7 +1008,8 @@ function placeDock(){
   const d = $("chat-dock"); if (!d) return;
   const sb = document.getElementById("savebar");
   const sbH = sb && !sb.hidden && sb.offsetParent && sb.getBoundingClientRect().top < window.innerHeight ? sb.getBoundingClientRect().height : 0;
-  d.style.bottom = (sbH ? sbH + 14 : (window.innerWidth < 700 ? 10 : 18)) + "px";
+  const barH = document.body.classList.contains("has-bar") && window.innerWidth <= 700 ? 70 : 0;
+  d.style.bottom = (sbH ? sbH + 14 + (barH ? 70 : 0) : barH ? barH + 10 : (window.innerWidth < 700 ? 10 : 18)) + "px";
 }
 (() => { const sb = document.getElementById("savebar"); if (sb) new MutationObserver(() => setTimeout(placeDock, 0)).observe(sb, {attributes: true, childList: true, subtree: true});
   window.addEventListener("resize", placeDock); document.addEventListener("click", () => setTimeout(placeDock, 50)); })();

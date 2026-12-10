@@ -10,7 +10,7 @@ function serviceAccount(){
 async function googleToken(sa){
   const now = Math.floor(Date.now() / 1000);
   const head = b64url(JSON.stringify({alg: "RS256", typ: "JWT"}));
-  const claim = b64url(JSON.stringify({iss: sa.client_email, scope: "https://www.googleapis.com/auth/identitytoolkit https://www.googleapis.com/auth/cloud-platform https://www.googleapis.com/auth/datastore",
+  const claim = b64url(JSON.stringify({iss: sa.client_email, scope: "https://www.googleapis.com/auth/identitytoolkit https://www.googleapis.com/auth/cloud-platform https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/firebase.messaging",
     aud: "https://oauth2.googleapis.com/token", iat: now, exp: now + 3600}));
   const sig = b64url(crypto.createSign("RSA-SHA256").update(`${head}.${claim}`).sign(sa.private_key));
   const r = await fetch("https://oauth2.googleapis.com/token", {method: "POST", headers: {"Content-Type": "application/x-www-form-urlencoded"},
