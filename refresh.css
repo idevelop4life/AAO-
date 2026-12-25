@@ -56,3 +56,14 @@ html.v2 .foot-tiger{display:block}
 html.v2[data-theme="light"] .quote{background:#14110b;color:#ecdcb4}
 html.v2[data-theme="light"] .quote blockquote,html.v2[data-theme="light"] .quote blockquote::before,html.v2[data-theme="light"] .quote .by,html.v2[data-theme="light"] .quote .sec-head .label{color:#ecdcb4}
 html.v2[data-theme="light"] .quote .sec-head .label,html.v2[data-theme="light"] .quote .by{opacity:.8}
+
+/* Light mode = warm ivory page, gold as accent, stripes only in the hero and footer */
+html.v2[data-theme="light"]{--ink:#f6f0e4;--panel:#fbf7ef;--card:#fffaf1;--line:#e2d4b4;--gold:#8a6a1f;--gold-soft:#b8964a;--text:#14110b;--muted:#4a4233;--tone:#efe6d3;--bar:rgba(246,240,228,.95);--gold-fill:#14110b;--on-gold:#ecdcb4}
+html.v2[data-theme="light"] body{background:var(--ink)}
+html.v2[data-theme="light"] .hero,html.v2[data-theme="light"] footer{background:#f6f0e4 url(/tiger.svg) repeat;background-size:1000px 1000px;background-blend-mode:multiply}
+html.v2[data-theme="light"] .hero h1 em{color:#a07a22}
+html.v2[data-theme="light"] .socials a{background:#fffaf1;border-color:#d9c79c}
+html.v2[data-theme="light"] form.signup{background:#fffaf1;border-color:#e2d4b4;box-shadow:0 10px 30px rgba(60,40,0,.06)}
+html.v2[data-theme="light"] form.signup input[type=text],html.v2[data-theme="light"] form.signup input[type=email]{background:#fff;border-color:#d9c79c}
+html.v2[data-theme="light"] .freq label{background:#fff}
+html.v2[data-theme="light"] .portrait{background:#fffaf1;border-color:#b8964a}
