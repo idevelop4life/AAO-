@@ -3,7 +3,7 @@
 
 /* 1. Readability: brighter secondary gold and grey */
 html.v2:not([data-theme="light"]){ --gold-soft:#c9a961; --muted:#b9b1a2; --tone:#100e0b; }
-html.v2[data-theme="light"]{ --tone:#d7bf88; }
+html.v2[data-theme="light"]{ --tone:rgba(236,220,180,.28); }
 
 /* 2. Rhythm: alternate section tones + editorial numbering */
 html.v2 main{counter-reset:sec}
@@ -51,3 +51,8 @@ html.v2 .foot-tiger{display:block}
 
 /* 9. Small "Proposed look" tag so it's clear this is a preview */
 .v2-tag{position:fixed;left:16px;bottom:16px;z-index:30;background:var(--gold-fill);color:var(--on-gold);font:700 12px/1 var(--body);letter-spacing:.14em;text-transform:uppercase;padding:10px 14px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+
+/* Light mode: the quote stays a solid dark band so its cream words are readable */
+html.v2[data-theme="light"] .quote{background:#14110b;color:#ecdcb4}
+html.v2[data-theme="light"] .quote blockquote,html.v2[data-theme="light"] .quote blockquote::before,html.v2[data-theme="light"] .quote .by,html.v2[data-theme="light"] .quote .sec-head .label{color:#ecdcb4}
+html.v2[data-theme="light"] .quote .sec-head .label,html.v2[data-theme="light"] .quote .by{opacity:.8}
